@@ -34,6 +34,10 @@ pub(crate) struct Campo {
     /// Chave estrangeira: tabela e campo a que este campo se refere (vazios = nenhuma).
     pub(crate) ref_tabela: String,
     pub(crate) ref_coluna: String,
+    /// Ação ON DELETE da chave estrangeira (vazio = NO ACTION).
+    pub(crate) on_delete: String,
+    /// Ação ON UPDATE da chave estrangeira (vazio = NO ACTION).
+    pub(crate) on_update: String,
     /// Restrição UNIQUE ao nível da coluna.
     pub(crate) unico: bool,
     /// Corpo de uma restrição CHECK ao nível da coluna (sem o `CHECK (` inicial).
@@ -1327,6 +1331,12 @@ fn definicao(c: &Campo, pk_inline: bool) -> String {
                 quote(c.ref_coluna.trim())
             ));
         }
+        if !c.on_delete.trim().is_empty() && c.on_delete.trim().to_uppercase() != "NO ACTION" {
+            s.push_str(&format!(" ON DELETE {}", c.on_delete.trim()));
+        }
+        if !c.on_update.trim().is_empty() && c.on_update.trim().to_uppercase() != "NO ACTION" {
+            s.push_str(&format!(" ON UPDATE {}", c.on_update.trim()));
+        }
     }
     s
 }
@@ -1731,6 +1741,8 @@ impl Database {
                     pk: r.get::<_, i64>(5)? > 0,
                     ref_tabela: String::new(),
                     ref_coluna: String::new(),
+                    on_delete: String::new(),
+                    on_update: String::new(),
                     unico: false,
                     check: String::new(),
                     autoincrement: false,
@@ -1749,12 +1761,16 @@ impl Database {
                     r.get::<_, String>(2)?,
                     r.get::<_, String>(3)?,
                     r.get::<_, Option<String>>(4)?,
+                    r.get::<_, String>(5)?,
+                    r.get::<_, String>(6)?,
                 ))
             }) {
-                for (tab, de, para) in it.flatten() {
+                for (tab, de, para, on_upd, on_del) in it.flatten() {
                     if let Some(c) = campos.iter_mut().find(|c| c.nome == de) {
                         c.ref_tabela = tab;
                         c.ref_coluna = para.unwrap_or_default();
+                        c.on_update = on_upd;
+                        c.on_delete = on_del;
                     }
                 }
             }
@@ -1915,8 +1931,10 @@ impl Database {
             obrigatorio: novo.obrigatorio,
             omissao: novo.omissao.clone(),
             pk: atual.pk,
-            ref_tabela: atual.ref_tabela.clone(),
-            ref_coluna: atual.ref_coluna.clone(),
+            ref_tabela: if novo.ref_tabela.trim().is_empty() { atual.ref_tabela.clone() } else { novo.ref_tabela.clone() },
+            ref_coluna: if novo.ref_coluna.trim().is_empty() { atual.ref_coluna.clone() } else { novo.ref_coluna.clone() },
+            on_delete: if novo.on_delete.trim().is_empty() { atual.on_delete.clone() } else { novo.on_delete.clone() },
+            on_update: if novo.on_update.trim().is_empty() { atual.on_update.clone() } else { novo.on_update.clone() },
             unico: novo.unico,
             check: novo.check.clone(),
             autoincrement: novo.autoincrement,
@@ -2469,6 +2487,69 @@ impl Database {
             out.extend(parcial);
         }
         Ok(out)
+    }
+
+    /// Adiciona (ou altera) uma chave estrangeira num campo existente.
+    pub(crate) fn adicionar_relacao(
+        &self,
+        tabela: &str,
+        campo: &str,
+        ref_tabela: &str,
+        ref_coluna: &str,
+        on_delete: &str,
+        on_update: &str,
+    ) -> Result<(), String> {
+        let (campos, _) = self.info_tabela(tabela)?;
+        let atual = campos
+            .iter()
+            .find(|c| c.nome.eq_ignore_ascii_case(campo))
+            .cloned()
+            .ok_or_else(|| format!("O campo «{}» não existe", campo))?;
+        let novo = Campo {
+            tipo: atual.tipo.clone(),
+            obrigatorio: atual.obrigatorio,
+            omissao: atual.omissao.clone(),
+            unico: atual.unico,
+            check: atual.check.clone(),
+            autoincrement: atual.autoincrement,
+            ref_tabela: ref_tabela.to_string(),
+            ref_coluna: ref_coluna.to_string(),
+            on_delete: on_delete.to_string(),
+            on_update: on_update.to_string(),
+            ..Default::default()
+        };
+        // nome e pk preservados por alterar_campo
+        let mut n = novo;
+        n.nome = atual.nome.clone();
+        n.pk = atual.pk;
+        self.alterar_campo(tabela, campo, &n)
+    }
+
+    /// Remove a chave estrangeira de um campo existente.
+    pub(crate) fn remover_relacao(&self, tabela: &str, campo: &str) -> Result<(), String> {
+        let (campos, _) = self.info_tabela(tabela)?;
+        let atual = campos
+            .iter()
+            .find(|c| c.nome.eq_ignore_ascii_case(campo))
+            .cloned()
+            .ok_or_else(|| format!("O campo «{}» não existe", campo))?;
+        let novo = Campo {
+            tipo: atual.tipo.clone(),
+            obrigatorio: atual.obrigatorio,
+            omissao: atual.omissao.clone(),
+            unico: atual.unico,
+            check: atual.check.clone(),
+            autoincrement: atual.autoincrement,
+            ref_tabela: String::new(),
+            ref_coluna: String::new(),
+            on_delete: String::new(),
+            on_update: String::new(),
+            ..Default::default()
+        };
+        let mut n = novo;
+        n.nome = atual.nome.clone();
+        n.pk = atual.pk;
+        self.alterar_campo(tabela, campo, &n)
     }
 
     /// Registos que referem valores inexistentes (`PRAGMA foreign_key_check`).

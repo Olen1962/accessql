@@ -12,11 +12,20 @@ pub(crate) struct EstRelacoes {
     pub(crate) violacoes: Option<Vec<String>>,
     pub(crate) info: String,
     pub(crate) info_erro: bool,
+    // Criação de relação
+    pub(crate) tabelas: Vec<String>,
+    pub(crate) origem_tabela: String,
+    pub(crate) origem_campo: String,
+    pub(crate) destino_tabela: String,
+    pub(crate) destino_campo: String,
+    pub(crate) on_delete: String,
+    pub(crate) on_update: String,
 }
 
 enum AcR {
     Impor(bool),
     Verificar,
+    Criar,
 }
 
 impl AccessApp {
@@ -25,8 +34,13 @@ impl AccessApp {
             self.msg = "Abra ou crie uma base de dados primeiro".into();
             return;
         };
+        let mut tabelas = db.list_tables().unwrap_or_default();
+        tabelas.sort();
         let mut e = EstRelacoes {
             impor: db.foreign_keys_ativas(),
+            tabelas,
+            on_delete: "NO ACTION".into(),
+            on_update: "NO ACTION".into(),
             ..Default::default()
         };
         match db.lista_relacoes() {
@@ -64,21 +78,80 @@ impl AccessApp {
                 } else {
                     egui::ScrollArea::both().id_salt("relacoes_scroll").max_height(240.0).show(ui, |ui| {
                         egui::Grid::new("relacoes_grid").striped(true).spacing([16.0, 5.0]).show(ui, |ui| {
-                            for h in ["Tabela", "Campo", "Refere a", "Ao eliminar", "Ao atualizar"] {
+                            for h in ["Tabela", "Campo", "Refere a", "Ao eliminar", "Ao atualizar", ""] {
                                 ui.label(RichText::new(h).strong());
                             }
                             ui.end_row();
+                            let mut a_eliminar: Option<(String, String)> = None;
                             for r in &e.lista {
                                 ui.label(&r.tabela);
                                 ui.label(&r.colunas);
                                 ui.label(format!("{}({})", r.ref_tabela, r.ref_colunas));
                                 ui.label(&r.ao_apagar);
                                 ui.label(&r.ao_atualizar);
+                                if ui.small_button("✕").clicked() {
+                                    a_eliminar = Some((r.tabela.clone(), r.colunas.clone()));
+                                }
                                 ui.end_row();
+                            }
+                            if let Some((t, c)) = a_eliminar {
+                                let r = self.db.as_ref().map(|db| db.remover_relacao(&t, &c.split(',').next().unwrap_or(&c).trim()));
+                                match r {
+                                    Some(Ok(())) => { e.info = format!("Relação removida de {}.{}", t, c); e.info_erro = false; if let Some(db) = self.db.as_ref() { if let Ok(l) = db.lista_relacoes() { e.lista = l; } } }
+                                    Some(Err(err)) => { e.info = err; e.info_erro = true; }
+                                    None => {}
+                                }
                             }
                         });
                     });
                 }
+                ui.separator();
+                egui::CollapsingHeader::new("Criar relação").show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label("Tabela origem:");
+                        egui::ComboBox::from_id_salt("rel_origem_t").selected_text(if e.origem_tabela.is_empty() { "(escolher)" } else { &e.origem_tabela }).show_ui(ui, |ui| {
+                            for t in &e.tabelas { if ui.selectable_label(e.origem_tabela == *t, t).clicked() { e.origem_tabela = t.clone(); e.origem_campo.clear(); } }
+                        });
+                        ui.label("Campo:");
+                        // campos da tabela origem
+                        let campos_origem: Vec<String> = if !e.origem_tabela.is_empty() {
+                            self.db.as_ref().and_then(|db| db.info_tabela(&e.origem_tabela).ok()).map(|(c,_)| c.iter().map(|f| f.nome.clone()).collect()).unwrap_or_default()
+                        } else { Vec::new() };
+                        egui::ComboBox::from_id_salt("rel_origem_c").selected_text(if e.origem_campo.is_empty() { "(escolher)" } else { &e.origem_campo }).show_ui(ui, |ui| {
+                            for c in &campos_origem { if ui.selectable_label(e.origem_campo == *c, c).clicked() { e.origem_campo = c.clone(); } }
+                        });
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("Tabela destino:");
+                        egui::ComboBox::from_id_salt("rel_destino_t").selected_text(if e.destino_tabela.is_empty() { "(escolher)" } else { &e.destino_tabela }).show_ui(ui, |ui| {
+                            for t in &e.tabelas { if ui.selectable_label(e.destino_tabela == *t, t).clicked() { e.destino_tabela = t.clone(); e.destino_campo.clear(); } }
+                        });
+                        ui.label("Campo:");
+                        let campos_destino: Vec<String> = if !e.destino_tabela.is_empty() {
+                            self.db.as_ref().and_then(|db| db.info_tabela(&e.destino_tabela).ok()).map(|(c,_)| c.iter().filter(|f| f.pk).map(|f| f.nome.clone()).collect()).unwrap_or_default()
+                        } else { Vec::new() };
+                        // se não houver PK, mostrar todos
+                        let campos_destino = if campos_destino.is_empty() {
+                            self.db.as_ref().and_then(|db| db.info_tabela(&e.destino_tabela).ok()).map(|(c,_)| c.iter().map(|f| f.nome.clone()).collect()).unwrap_or_default()
+                        } else { campos_destino };
+                        egui::ComboBox::from_id_salt("rel_destino_c").selected_text(if e.destino_campo.is_empty() { "(escolher)" } else { &e.destino_campo }).show_ui(ui, |ui| {
+                            for c in &campos_destino { if ui.selectable_label(e.destino_campo == *c, c).clicked() { e.destino_campo = c.clone(); } }
+                        });
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("Ao eliminar:");
+                        egui::ComboBox::from_id_salt("rel_ondelete").selected_text(&e.on_delete).show_ui(ui, |ui| {
+                            for v in ["NO ACTION", "CASCADE", "SET NULL", "RESTRICT", "SET DEFAULT"] { ui.selectable_value(&mut e.on_delete, v.to_string(), v); }
+                        });
+                        ui.label("Ao atualizar:");
+                        egui::ComboBox::from_id_salt("rel_onupdate").selected_text(&e.on_update).show_ui(ui, |ui| {
+                            for v in ["NO ACTION", "CASCADE", "SET NULL", "RESTRICT", "SET DEFAULT"] { ui.selectable_value(&mut e.on_update, v.to_string(), v); }
+                        });
+                    });
+                    if ui.button("Criar relação").clicked() {
+                        ac = Some(AcR::Criar);
+                    }
+                });
                 ui.separator();
                 ui.horizontal(|ui| {
                     if ui.button("Verificar integridade").clicked() {
@@ -139,6 +212,19 @@ impl AccessApp {
                         e.info = err;
                         e.info_erro = true;
                     }
+                    None => {}
+                }
+            }
+            Some(AcR::Criar) => {
+                let r = self.db.as_ref().map(|db| db.adicionar_relacao(&e.origem_tabela, &e.origem_campo, &e.destino_tabela, &e.destino_campo, &e.on_delete, &e.on_update));
+                match r {
+                    Some(Ok(())) => {
+                        e.info = format!("Relação criada: {}.{} → {}.{}", e.origem_tabela, e.origem_campo, e.destino_tabela, e.destino_campo);
+                        e.info_erro = false;
+                        // reload list
+                        if let Some(db) = self.db.as_ref() { if let Ok(l) = db.lista_relacoes() { e.lista = l; } }
+                    }
+                    Some(Err(err)) => { e.info = err; e.info_erro = true; }
                     None => {}
                 }
             }

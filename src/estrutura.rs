@@ -1,5 +1,11 @@
 //! Vista Estrutura: ver, criar e alterar os campos de uma tabela.
-use crate::{db::{restricoes_tabela, Campo, TIPOS}, estado::*, icones::Icon, tema::*, widgets::{big_btn, group}};
+use crate::{
+    db::{restricoes_tabela, Campo, TIPOS},
+    estado::*,
+    icones::Icon,
+    tema::*,
+    widgets::{big_btn, group},
+};
 use eframe::egui::{self, RichText, Ui};
 
 #[derive(Default, Clone)]
@@ -21,62 +27,200 @@ pub(crate) struct Estrutura {
     pub(crate) info_erro: bool,
 }
 
-fn campo_texto() -> Campo { Campo { tipo: "TEXT".into(), ..Default::default() } }
+fn campo_texto() -> Campo {
+    Campo {
+        tipo: "TEXT".into(),
+        ..Default::default()
+    }
+}
 
-fn combo_fk(ui: &mut Ui, id: impl std::hash::Hash, tabela: &mut String, coluna: &mut String, opcoes: &[(String, String)]) {
-    let texto = if tabela.is_empty() { "(nenhuma)".to_string() } else { format!("{}({})", tabela, coluna) };
-    egui::ComboBox::from_id_salt(id).width(150.0).selected_text(texto).show_ui(ui, |ui| {
-        if ui.selectable_label(tabela.is_empty(), "(nenhuma)").clicked() { tabela.clear(); coluna.clear(); }
-        for (t, c) in opcoes {
-            let atual = tabela == t && coluna == c;
-            if ui.selectable_label(atual, format!("{}({})", t, c)).clicked() { *tabela = t.clone(); *coluna = c.clone(); }
-        }
-    });
+fn combo_fk(
+    ui: &mut Ui,
+    id: impl std::hash::Hash,
+    tabela: &mut String,
+    coluna: &mut String,
+    opcoes: &[(String, String)],
+) {
+    let texto = if tabela.is_empty() {
+        "(nenhuma)".to_string()
+    } else {
+        format!("{}({})", tabela, coluna)
+    };
+    egui::ComboBox::from_id_salt(id)
+        .width(150.0)
+        .selected_text(texto)
+        .show_ui(ui, |ui| {
+            if ui
+                .selectable_label(tabela.is_empty(), "(nenhuma)")
+                .clicked()
+            {
+                tabela.clear();
+                coluna.clear();
+            }
+            for (t, c) in opcoes {
+                let atual = tabela == t && coluna == c;
+                if ui
+                    .selectable_label(atual, format!("{}({})", t, c))
+                    .clicked()
+                {
+                    *tabela = t.clone();
+                    *coluna = c.clone();
+                }
+            }
+        });
 }
 
 fn combo_tipo(ui: &mut Ui, id: impl std::hash::Hash, valor: &mut String) {
-    egui::ComboBox::from_id_salt(id).width(100.0).selected_text(valor.clone()).show_ui(ui, |ui| {
-        for t in TIPOS { ui.selectable_value(&mut *valor, t.to_string(), t); }
-    });
+    egui::ComboBox::from_id_salt(id)
+        .width(100.0)
+        .selected_text(valor.clone())
+        .show_ui(ui, |ui| {
+            for t in TIPOS {
+                ui.selectable_value(&mut *valor, t.to_string(), t);
+            }
+        });
 }
 
-enum Ac { Criar, Acrescentar, Renomear(usize, String), Alterar(usize, Campo), Eliminar(usize), AddLinha, RemLinha(usize) }
+enum Ac {
+    Criar,
+    Acrescentar,
+    Renomear(usize, String),
+    Alterar(usize, Campo),
+    Eliminar(usize),
+    AddLinha,
+    RemLinha(usize),
+}
 
 impl AccessApp {
     pub(crate) fn abrir_estrutura(&mut self, nome: &str) {
         let existente = self.procurar_objeto(nome);
         if let Some(i) = existente {
             match self.docs[i].kind {
-                ObjKind::Design => { self.active = i; return; }
+                ObjKind::Design => {
+                    self.active = i;
+                    return;
+                }
                 ObjKind::Table => {}
-                _ => { self.msg = "Só as tabelas têm Vista Estrutura".into(); return; }
+                _ => {
+                    self.msg = "Só as tabelas têm Vista Estrutura".into();
+                    return;
+                }
             }
         }
-        let r = match self.db.as_ref() { Some(db) => db.info_tabela(nome), None => return };
+        let r = match self.db.as_ref() {
+            Some(db) => db.info_tabela(nome),
+            None => return,
+        };
         match r {
             Ok((campos, sql)) => {
-                let fk_opcoes = self.db.as_ref().and_then(|db| db.opcoes_fk().ok()).unwrap_or_default();
+                let fk_opcoes = self
+                    .db
+                    .as_ref()
+                    .and_then(|db| db.opcoes_fk().ok())
+                    .unwrap_or_default();
                 let restricoes = restricoes_tabela(&sql).join("\n");
-                let est = Estrutura { campos, sql, restricoes, novo: campo_texto(), fk_opcoes, ..Default::default() };
-                let doc = Doc { kind: ObjKind::Design, name: nome.to_string(), data: Default::default(), sql: String::new(), info: String::new(), info_erro: false, vista: None, sql_orig: String::new(), ordem: None, filtros: Vec::new(), filtro_ativo: true, estr: Some(est), qbe: None, window: DocWindow::default() };
-                match existente { Some(i) => { self.docs[i] = doc; self.active = i; } None => { self.docs.push(doc); self.active = self.docs.len() - 1; } }
-                self.edit = None; self.row_sel = false;
+                let est = Estrutura {
+                    campos,
+                    sql,
+                    restricoes,
+                    novo: campo_texto(),
+                    fk_opcoes,
+                    ..Default::default()
+                };
+                let doc = Doc {
+                    kind: ObjKind::Design,
+                    name: nome.to_string(),
+                    data: Default::default(),
+                    sql: String::new(),
+                    info: String::new(),
+                    info_erro: false,
+                    vista: None,
+                    sql_orig: String::new(),
+                    ordem: None,
+                    filtros: Vec::new(),
+                    filtro_ativo: true,
+                    estr: Some(est),
+                    qbe: None,
+                    window: DocWindow::default(),
+                };
+                match existente {
+                    Some(i) => {
+                        self.docs[i] = doc;
+                        self.active = i;
+                    }
+                    None => {
+                        self.docs.push(doc);
+                        self.active = self.docs.len() - 1;
+                    }
+                }
+                self.edit = None;
+                self.row_sel = false;
             }
             Err(e) => self.msg = format!("Não foi possível ler a estrutura de «{}»: {}", nome, e),
         }
     }
 
     pub(crate) fn nova_tabela_design(&mut self) {
-        if self.db.is_none() { self.msg = "Abra ou crie uma base de dados primeiro".into(); return; }
-        self.n_tabela += 1; let nome = format!("Tabela{}", self.n_tabela);
-        let id = Campo { nome: "id".into(), tipo: "INTEGER".into(), pk: true, ..Default::default() };
-        let est = Estrutura { nova: true, nome_tabela: nome.clone(), campos: vec![id, Campo { nome: "nome".into(), ..campo_texto() }], novo: campo_texto(), fk_opcoes: self.db.as_ref().and_then(|db| db.opcoes_fk().ok()).unwrap_or_default(), ..Default::default() };
-        self.docs.push(Doc { kind: ObjKind::Design, name: nome, data: Default::default(), sql: String::new(), info: String::new(), info_erro: false, vista: None, sql_orig: String::new(), ordem: None, filtros: Vec::new(), filtro_ativo: true, estr: Some(est), qbe: None, window: DocWindow::default() });
-        self.active = self.docs.len() - 1; self.edit = None; self.row_sel = false;
+        if self.db.is_none() {
+            self.msg = "Abra ou crie uma base de dados primeiro".into();
+            return;
+        }
+        self.n_tabela += 1;
+        let nome = format!("Tabela{}", self.n_tabela);
+        let id = Campo {
+            nome: "id".into(),
+            tipo: "INTEGER".into(),
+            pk: true,
+            ..Default::default()
+        };
+        let est = Estrutura {
+            nova: true,
+            nome_tabela: nome.clone(),
+            campos: vec![
+                id,
+                Campo {
+                    nome: "nome".into(),
+                    ..campo_texto()
+                },
+            ],
+            novo: campo_texto(),
+            fk_opcoes: self
+                .db
+                .as_ref()
+                .and_then(|db| db.opcoes_fk().ok())
+                .unwrap_or_default(),
+            ..Default::default()
+        };
+        self.docs.push(Doc {
+            kind: ObjKind::Design,
+            name: nome,
+            data: Default::default(),
+            sql: String::new(),
+            info: String::new(),
+            info_erro: false,
+            vista: None,
+            sql_orig: String::new(),
+            ordem: None,
+            filtros: Vec::new(),
+            filtro_ativo: true,
+            estr: Some(est),
+            qbe: None,
+            window: DocWindow::default(),
+        });
+        self.active = self.docs.len() - 1;
+        self.edit = None;
+        self.row_sel = false;
     }
 
     pub(crate) fn alternar_vista(&mut self) {
-        let info = self.docs.get(self.active).map(|d| (d.kind, d.name.clone(), d.estr.as_ref().map_or(false, |e| e.nova), d.vista.is_some()));
+        let info = self.docs.get(self.active).map(|d| {
+            (
+                d.kind,
+                d.name.clone(),
+                d.estr.as_ref().map_or(false, |e| e.nova),
+                d.vista.is_some(),
+            )
+        });
         match info {
             Some((ObjKind::Table, n, _, _)) => self.abrir_estrutura(&n),
             Some((ObjKind::Design, n, false, _)) => self.open_doc(ObjKind::Table, n),
@@ -84,27 +228,48 @@ impl AccessApp {
             Some((ObjKind::Query, n, _, _)) => self.abrir_qbe(Some(n)),
             Some((ObjKind::QueryDesign, n, _, _)) => self.open_doc(ObjKind::Query, n),
             Some((ObjKind::Sql, n, _, true)) => self.open_doc(ObjKind::Query, n),
-            Some((ObjKind::Sql, _, _, false)) => self.msg = "Guarde a consulta para a poder ver como folha de dados".into(),
+            Some((ObjKind::Sql, _, _, false)) => {
+                self.msg = "Guarde a consulta para a poder ver como folha de dados".into()
+            }
             None => self.msg = "Não há nenhum separador aberto".into(),
         }
     }
 
     pub(crate) fn campo_na_estrutura(&mut self, acao: u8) {
-        let Some((nome, kind)) = self.docs.get(self.active).map(|d| (d.name.clone(), d.kind)) else { self.msg = "Abra uma tabela primeiro".into(); return; };
-        if kind != ObjKind::Table { self.msg = "Só as tabelas têm campos que se possam alterar".into(); return; }
-        let col = self.sel.1; self.abrir_estrutura(&nome);
+        let Some((nome, kind)) = self.docs.get(self.active).map(|d| (d.name.clone(), d.kind))
+        else {
+            self.msg = "Abra uma tabela primeiro".into();
+            return;
+        };
+        if kind != ObjKind::Table {
+            self.msg = "Só as tabelas têm campos que se possam alterar".into();
+            return;
+        }
+        let col = self.sel.1;
+        self.abrir_estrutura(&nome);
         if let Some(est) = self.docs.get_mut(self.active).and_then(|d| d.estr.as_mut()) {
-            if col < est.campos.len() { est.sel = Some(col); }
+            if col < est.campos.len() {
+                est.sel = Some(col);
+            }
             match acao {
                 0 => est.foco_novo = true,
-                1 => { if let Some(i) = est.sel { est.renomear = Some((i, est.campos[i].nome.clone())); est.foco_ren = true; } }
+                1 => {
+                    if let Some(i) = est.sel {
+                        est.renomear = Some((i, est.campos[i].nome.clone()));
+                        est.foco_ren = true;
+                    }
+                }
                 _ => est.eliminar = est.sel,
             }
         }
     }
 
     pub(crate) fn grupo_vistas(&mut self, ui: &mut Ui) {
-        let (rotulo, icone) = match self.docs.get(self.active).map(|d| (d.kind, d.vista.is_some())) {
+        let (rotulo, icone) = match self
+            .docs
+            .get(self.active)
+            .map(|d| (d.kind, d.vista.is_some()))
+        {
             Some((ObjKind::Table, _)) => ("Vista\nEstrutura", Icon::Badge("E", C_GREEN)),
             Some((ObjKind::Design, _)) => ("Vista Folha\nde Dados", Icon::Table),
             Some((ObjKind::Query, _)) => ("Vista\nEstrutura (QBE)", Icon::Badge("QD", C_PURPLE)),
@@ -112,29 +277,54 @@ impl AccessApp {
             Some((ObjKind::Sql, true)) => ("Vista Folha\nde Dados", Icon::Table),
             _ => ("Vista", Icon::Table),
         };
-        group(ui, "Vistas", |ui| { if big_btn(ui, icone, rotulo, false).clicked() { self.alternar_vista(); } });
+        group(ui, "Vistas", |ui| {
+            if big_btn(ui, icone, rotulo, false).clicked() {
+                self.alternar_vista();
+            }
+        });
     }
 
     pub(crate) fn recarregar_abertos(&mut self, tabela: &str) {
-        let idx: Vec<usize> = self.docs.iter().enumerate().filter(|(_, d)| d.kind == ObjKind::Table && d.name == tabela).map(|(i, _)| i).collect();
-        for i in idx { self.carregar_doc(i); }
+        let idx: Vec<usize> = self
+            .docs
+            .iter()
+            .enumerate()
+            .filter(|(_, d)| d.kind == ObjKind::Table && d.name == tabela)
+            .map(|(i, _)| i)
+            .collect();
+        for i in idx {
+            self.carregar_doc(i);
+        }
     }
 
     pub(crate) fn estrutura_view(&mut self, ui: &mut Ui) {
-        let f2 = !self.foco_nav && !a_escrever(ui.ctx()) && ui.input(|i| i.key_pressed(egui::Key::F2));
-        let Some(mut est) = self.docs[self.active].estr.take() else { ui.label("Sem dados de estrutura."); return; };
+        let f2 =
+            !self.foco_nav && !a_escrever(ui.ctx()) && ui.input(|i| i.key_pressed(egui::Key::F2));
+        let Some(mut est) = self.docs[self.active].estr.take() else {
+            ui.label("Sem dados de estrutura.");
+            return;
+        };
         let tabela = self.docs[self.active].name.clone();
 
         if f2 {
             match (est.nova, est.sel) {
-                (false, Some(i)) if i < est.campos.len() => { est.renomear = Some((i, est.campos[i].nome.clone())); est.foco_ren = true; }
-                (true, Some(i)) if i < est.campos.len() => { ui.memory_mut(|m| m.request_focus(egui::Id::new(("campo_nome", i)))); }
+                (false, Some(i)) if i < est.campos.len() => {
+                    est.renomear = Some((i, est.campos[i].nome.clone()));
+                    est.foco_ren = true;
+                }
+                (true, Some(i)) if i < est.campos.len() => {
+                    ui.memory_mut(|m| m.request_focus(egui::Id::new(("campo_nome", i))));
+                }
                 (true, None) => ui.memory_mut(|m| m.request_focus(egui::Id::new("nome_tabela"))),
                 _ => {}
             }
         }
-        if est.renomear.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) { est.renomear = None; }
-        if est.editar.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) { est.editar = None; }
+        if est.renomear.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            est.renomear = None;
+        }
+        if est.editar.is_some() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            est.editar = None;
+        }
 
         let mut ac: Option<Ac> = None;
 
@@ -170,6 +360,10 @@ impl AccessApp {
                     ui.checkbox(&mut c.unico, "Único");
                     ui.add(egui::TextEdit::singleline(&mut c.check).hint_text("expressão CHECK").desired_width(180.0));
                     ui.checkbox(&mut c.autoincrement, "Auto").on_hover_text("Numeração automática (só com chave primária INTEGER)");
+                    if !c.ref_tabela.is_empty() {
+                        egui::ComboBox::from_id_salt(("ondelete_edit", i)).selected_text(&c.on_delete).show_ui(ui, |ui| { for v in ["NO ACTION", "CASCADE", "SET NULL", "RESTRICT", "SET DEFAULT"] { ui.selectable_value(&mut c.on_delete, v.to_string(), v); } });
+                        egui::ComboBox::from_id_salt(("onupdate_edit", i)).selected_text(&c.on_update).show_ui(ui, |ui| { for v in ["NO ACTION", "CASCADE", "SET NULL", "RESTRICT", "SET DEFAULT"] { ui.selectable_value(&mut c.on_update, v.to_string(), v); } });
+                    }
                     if ui.button("Aplicar").clicked() { ac = Some(Ac::Alterar(i, c.clone())); }
                     if ui.button("Cancelar").clicked() { cancelar = true; }
                 });
@@ -253,6 +447,10 @@ impl AccessApp {
                     if est.foco_novo { rn.request_focus(); est.foco_novo = false; }
                     combo_tipo(ui, "tipo_novo", &mut est.novo.tipo);
                     combo_fk(ui, "fk_novo", &mut est.novo.ref_tabela, &mut est.novo.ref_coluna, &est.fk_opcoes);
+                    if !est.novo.ref_tabela.is_empty() {
+                        egui::ComboBox::from_id_salt("ondelete_novo").selected_text(&est.novo.on_delete).show_ui(ui, |ui| { for v in ["NO ACTION", "CASCADE", "SET NULL", "RESTRICT", "SET DEFAULT"] { ui.selectable_value(&mut est.novo.on_delete, v.to_string(), v); } });
+                        egui::ComboBox::from_id_salt("onupdate_novo").selected_text(&est.novo.on_update).show_ui(ui, |ui| { for v in ["NO ACTION", "CASCADE", "SET NULL", "RESTRICT", "SET DEFAULT"] { ui.selectable_value(&mut est.novo.on_update, v.to_string(), v); } });
+                    }
                     ui.checkbox(&mut est.novo.obrigatorio, "Obrigatório");
                     ui.add(egui::TextEdit::singleline(&mut est.novo.omissao).hint_text("valor por omissão").desired_width(130.0));
                     ui.add(egui::TextEdit::singleline(&mut est.novo.check).hint_text("expressão CHECK").desired_width(150.0)).on_hover_text("Verificação CHECK opcional; UNIQUE e AUTO exigem recriar a tabela");
@@ -274,15 +472,38 @@ impl AccessApp {
         }); // Fim ScrollArea
 
         // ────────────────── PROCESSAMENTO DAS AÇÕES (match ac) ──────────────────
-        let altera = matches!(ac, Some(Ac::Criar) | Some(Ac::Acrescentar) | Some(Ac::Renomear(..)) | Some(Ac::Alterar(..)) | Some(Ac::Eliminar(_)));
+        let altera = matches!(
+            ac,
+            Some(Ac::Criar)
+                | Some(Ac::Acrescentar)
+                | Some(Ac::Renomear(..))
+                | Some(Ac::Alterar(..))
+                | Some(Ac::Eliminar(_))
+        );
 
         match ac {
-            Some(Ac::AddLinha) => { est.campos.push(campo_texto()); }
-            Some(Ac::RemLinha(i)) => { if i < est.campos.len() { est.campos.remove(i); } est.sel = None; }
+            Some(Ac::AddLinha) => {
+                est.campos.push(campo_texto());
+            }
+            Some(Ac::RemLinha(i)) => {
+                if i < est.campos.len() {
+                    est.campos.remove(i);
+                }
+                est.sel = None;
+            }
             Some(Ac::Criar) => {
                 let nome = est.nome_tabela.trim().to_string();
-                let restricoes: Vec<String> = est.restricoes.lines().map(str::trim).filter(|s| !s.is_empty()).map(String::from).collect();
-                let r = self.db.as_ref().map(|db| db.criar_tabela_com_restricoes(&nome, &est.campos, &restricoes).and_then(|_| db.info_tabela(&nome)));
+                let restricoes: Vec<String> = est
+                    .restricoes
+                    .lines()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+                    .collect();
+                let r = self.db.as_ref().map(|db| {
+                    db.criar_tabela_com_restricoes(&nome, &est.campos, &restricoes)
+                        .and_then(|_| db.info_tabela(&nome))
+                });
                 match r {
                     Some(Ok((campos, sql))) => {
                         est.restricoes = restricoes_tabela(&sql).join("\n");
@@ -296,12 +517,18 @@ impl AccessApp {
                         self.msg = est.info.clone();
                         self.refresh_nav();
                     }
-                    Some(Err(e)) => { est.info = e; est.info_erro = true; }
+                    Some(Err(e)) => {
+                        est.info = e;
+                        est.info_erro = true;
+                    }
                     None => {}
                 }
             }
             Some(Ac::Acrescentar) => {
-                let r = self.db.as_ref().map(|db| db.acrescentar_campo(&tabela, &est.novo).and_then(|_| db.info_tabela(&tabela)));
+                let r = self.db.as_ref().map(|db| {
+                    db.acrescentar_campo(&tabela, &est.novo)
+                        .and_then(|_| db.info_tabela(&tabela))
+                });
                 match r {
                     Some(Ok((campos, sql))) => {
                         est.info = format!("Campo «{}» acrescentado", est.novo.nome.trim());
@@ -312,13 +539,23 @@ impl AccessApp {
                         est.novo = campo_texto();
                         self.recarregar_abertos(&tabela);
                     }
-                    Some(Err(e)) => { est.info = e; est.info_erro = true; }
+                    Some(Err(e)) => {
+                        est.info = e;
+                        est.info_erro = true;
+                    }
                     None => {}
                 }
             }
             Some(Ac::Renomear(i, para)) => {
-                let de = est.campos.get(i).map(|c| c.nome.clone()).unwrap_or_default();
-                let r = self.db.as_ref().map(|db| db.renomear_campo(&tabela, &de, &para).and_then(|_| db.info_tabela(&tabela)));
+                let de = est
+                    .campos
+                    .get(i)
+                    .map(|c| c.nome.clone())
+                    .unwrap_or_default();
+                let r = self.db.as_ref().map(|db| {
+                    db.renomear_campo(&tabela, &de, &para)
+                        .and_then(|_| db.info_tabela(&tabela))
+                });
                 est.renomear = None;
                 match r {
                     Some(Ok((campos, sql))) => {
@@ -329,13 +566,23 @@ impl AccessApp {
                         est.sql = sql;
                         self.recarregar_abertos(&tabela);
                     }
-                    Some(Err(e)) => { est.info = e; est.info_erro = true; }
+                    Some(Err(e)) => {
+                        est.info = e;
+                        est.info_erro = true;
+                    }
                     None => {}
                 }
             }
             Some(Ac::Alterar(i, novo)) => {
-                let nome = est.campos.get(i).map(|c| c.nome.clone()).unwrap_or_default();
-                let r = self.db.as_ref().map(|db| db.alterar_campo(&tabela, &nome, &novo).and_then(|_| db.info_tabela(&tabela)));
+                let nome = est
+                    .campos
+                    .get(i)
+                    .map(|c| c.nome.clone())
+                    .unwrap_or_default();
+                let r = self.db.as_ref().map(|db| {
+                    db.alterar_campo(&tabela, &nome, &novo)
+                        .and_then(|_| db.info_tabela(&tabela))
+                });
                 est.editar = None;
                 match r {
                     Some(Ok((campos, sql))) => {
@@ -346,13 +593,23 @@ impl AccessApp {
                         est.sql = sql;
                         self.recarregar_abertos(&tabela);
                     }
-                    Some(Err(e)) => { est.info = e; est.info_erro = true; }
+                    Some(Err(e)) => {
+                        est.info = e;
+                        est.info_erro = true;
+                    }
                     None => {}
                 }
             }
             Some(Ac::Eliminar(i)) => {
-                let nome = est.campos.get(i).map(|c| c.nome.clone()).unwrap_or_default();
-                let r = self.db.as_ref().map(|db| db.eliminar_campo(&tabela, &nome).and_then(|_| db.info_tabela(&tabela)));
+                let nome = est
+                    .campos
+                    .get(i)
+                    .map(|c| c.nome.clone())
+                    .unwrap_or_default();
+                let r = self.db.as_ref().map(|db| {
+                    db.eliminar_campo(&tabela, &nome)
+                        .and_then(|_| db.info_tabela(&tabela))
+                });
                 est.eliminar = None;
                 match r {
                     Some(Ok((campos, sql))) => {
@@ -364,14 +621,19 @@ impl AccessApp {
                         est.sel = None;
                         self.recarregar_abertos(&tabela);
                     }
-                    Some(Err(e)) => { est.info = e; est.info_erro = true; }
+                    Some(Err(e)) => {
+                        est.info = e;
+                        est.info_erro = true;
+                    }
                     None => {}
                 }
             }
             None => {}
         } // Fim match ac
 
-        if altera { self.limpar_historico(); }
+        if altera {
+            self.limpar_historico();
+        }
         self.docs[self.active].estr = Some(est);
     } // Fim estrutura_view
 } // Fim impl AccessApp

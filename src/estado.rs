@@ -1,6 +1,10 @@
+use crate::{
+    db::{Condicao, Database, TableData},
+    icones::*,
+    tema::*,
+};
 use eframe::egui::{self, FontId, Pos2, Rect, Stroke};
 use std::path::PathBuf;
-use crate::{db::{Condicao, Database, TableData}, icones::*, tema::*};
 
 #[derive(Clone, Copy, PartialEq)]
 pub(crate) enum ObjKind {
@@ -58,14 +62,25 @@ impl Doc {
     pub(crate) fn por_guardar(&self) -> bool {
         match self.kind {
             ObjKind::Sql => self.vista.is_some() && self.sql != self.sql_orig,
-            ObjKind::QueryDesign => self.qbe.as_ref().map_or(false, |q| !q.sql_error.is_empty() || q.sql_text != self.sql_orig),
+            ObjKind::QueryDesign => self.qbe.as_ref().map_or(false, |q| {
+                !q.sql_error.is_empty() || q.sql_text != self.sql_orig
+            }),
             _ => false,
         }
     }
-    pub(crate) fn destacar(&mut self) { self.window.flutuante = true; }
-    pub(crate) fn ancorar(&mut self) { self.window.flutuante = false; self.window.minimizada = false; }
-    pub(crate) fn flutuante(&self) -> bool { self.window.flutuante }
-    pub(crate) fn minimizado(&self) -> bool { self.window.minimizada }
+    pub(crate) fn destacar(&mut self) {
+        self.window.flutuante = true;
+    }
+    pub(crate) fn ancorar(&mut self) {
+        self.window.flutuante = false;
+        self.window.minimizada = false;
+    }
+    pub(crate) fn flutuante(&self) -> bool {
+        self.window.flutuante
+    }
+    pub(crate) fn minimizado(&self) -> bool {
+        self.window.minimizada
+    }
 }
 
 pub(crate) fn a_escrever(ctx: &egui::Context) -> bool {
@@ -134,8 +149,12 @@ impl AccessApp {
     pub(crate) fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let mut style = (*cc.egui_ctx.style()).clone();
         style.visuals = egui::Visuals::light();
-        style.text_styles.insert(egui::TextStyle::Body, FontId::proportional(13.0));
-        style.text_styles.insert(egui::TextStyle::Button, FontId::proportional(13.0));
+        style
+            .text_styles
+            .insert(egui::TextStyle::Body, FontId::proportional(13.0));
+        style
+            .text_styles
+            .insert(egui::TextStyle::Button, FontId::proportional(13.0));
         style.visuals.widgets.hovered.weak_bg_fill = HOVER_FILL;
         style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, HOVER_LINE);
         style.visuals.widgets.active.weak_bg_fill = PRESS_FILL;
@@ -144,46 +163,103 @@ impl AccessApp {
         let recentes = crate::recentes::carregar();
         let bs_page = if recentes.is_empty() { 2 } else { 1 };
         let mut app = Self {
-            db: None, db_file: None, recentes, new_db_dir: crate::ficheiro::pasta_inicial(),
-            nav: Vec::new(), tab: 0, tab_x: (0.0, 0.0), backstage: true, bs_page,
-            nav_filter: String::new(), nav_open: [true; 2], nav_sel: None,
-            docs: Vec::new(), active: 0, sel: (0, 1), rec_search: String::new(),
-            new_db_name: "Base1.accsql".into(), db_path: String::new(), msg: String::new(),
-            edit: None, scroll_sel: false, confirm_del: None, row_sel: false,
-            pedir_nome: None, n_consulta: 0, n_tabela: 0, foco_nav: false,
-            nav_rect: None, renomear_obj: None, duplicar_obj: None, menu_col: None,
-            menu_texto: String::new(), focar_busca: false, importar: None, exportar_csv: None,
-            undo: Vec::new(), redo: Vec::new(), hist_pend: Vec::new(), clip_acao: None,
-            totais_aberto: false, qbe_add_table_aberto: false, indices: None, relacoes: None, eliminar_obj: None,
+            db: None,
+            db_file: None,
+            recentes,
+            new_db_dir: crate::ficheiro::pasta_inicial(),
+            nav: Vec::new(),
+            tab: 0,
+            tab_x: (0.0, 0.0),
+            backstage: true,
+            bs_page,
+            nav_filter: String::new(),
+            nav_open: [true; 2],
+            nav_sel: None,
+            docs: Vec::new(),
+            active: 0,
+            sel: (0, 1),
+            rec_search: String::new(),
+            new_db_name: "Base1.accsql".into(),
+            db_path: String::new(),
+            msg: String::new(),
+            edit: None,
+            scroll_sel: false,
+            confirm_del: None,
+            row_sel: false,
+            pedir_nome: None,
+            n_consulta: 0,
+            n_tabela: 0,
+            foco_nav: false,
+            nav_rect: None,
+            renomear_obj: None,
+            duplicar_obj: None,
+            menu_col: None,
+            menu_texto: String::new(),
+            focar_busca: false,
+            importar: None,
+            exportar_csv: None,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            hist_pend: Vec::new(),
+            clip_acao: None,
+            totais_aberto: false,
+            qbe_add_table_aberto: false,
+            indices: None,
+            relacoes: None,
+            eliminar_obj: None,
         };
         app.refresh_nav();
         app
     }
-    
+
     pub(crate) fn abrir_doc_flutuante(&mut self) {
         if let Some(doc) = self.docs.get(self.active).cloned() {
-            let mut d = doc; d.window.flutuante = true; self.docs[self.active] = d;
+            let mut d = doc;
+            d.window.flutuante = true;
+            self.docs[self.active] = d;
         }
     }
-    
+
     pub(crate) fn reintegrar_doc(&mut self) {
         if let Some(doc) = self.docs.get(self.active).cloned() {
-            let mut d = doc; d.window.flutuante = false; d.window.minimizada = false; self.docs[self.active] = d;
+            let mut d = doc;
+            d.window.flutuante = false;
+            d.window.minimizada = false;
+            self.docs[self.active] = d;
         }
     }
-    
-    pub(crate) fn doc_flutuante(&self) -> bool { self.docs.get(self.active).map_or(false, |d| d.flutuante()) }
-    pub(crate) fn doc_minimizado(&self) -> bool { self.docs.get(self.active).map_or(false, |d| d.minimizado()) }
-    pub(crate) fn doc_flutuante_ativa(&self) -> bool { self.docs.get(self.active).map_or(false, |d| d.flutuante() && !d.minimizado()) }
+
+    pub(crate) fn doc_flutuante(&self) -> bool {
+        self.docs.get(self.active).map_or(false, |d| d.flutuante())
+    }
+    pub(crate) fn doc_minimizado(&self) -> bool {
+        self.docs.get(self.active).map_or(false, |d| d.minimizado())
+    }
+    pub(crate) fn doc_flutuante_ativa(&self) -> bool {
+        self.docs
+            .get(self.active)
+            .map_or(false, |d| d.flutuante() && !d.minimizado())
+    }
 
     pub(crate) fn refresh_nav(&mut self) {
         let (tabelas, consultas) = match &self.db {
-            Some(db) => (db.list_tables().unwrap_or_default(), db.list_views().unwrap_or_default()),
+            Some(db) => (
+                db.list_tables().unwrap_or_default(),
+                db.list_views().unwrap_or_default(),
+            ),
             None => (Vec::new(), Vec::new()),
         };
         self.nav = vec![
-            NavGroup { name: "Tabelas", kind: ObjKind::Table, items: tabelas },
-            NavGroup { name: "Consultas", kind: ObjKind::Query, items: consultas },
+            NavGroup {
+                name: "Tabelas",
+                kind: ObjKind::Table,
+                items: tabelas,
+            },
+            NavGroup {
+                name: "Consultas",
+                kind: ObjKind::Query,
+                items: consultas,
+            },
         ];
         self.nav_sel = None;
     }
@@ -203,20 +279,94 @@ impl AccessApp {
     pub(crate) fn open_doc(&mut self, kind: ObjKind, name: String) {
         let existente = self.procurar_objeto(&name);
         if let Some(i) = existente {
-            if self.docs[i].kind == kind { self.active = i; self.sel = (0, 1); self.edit = None; self.row_sel = false; return; }
-            if self.docs[i].por_guardar() { self.active = i; self.msg = format!("«{}» tem alterações por guardar: guarde a consulta antes de mudar de vista", name); return; }
+            if self.docs[i].kind == kind {
+                self.active = i;
+                self.sel = (0, 1);
+                self.edit = None;
+                self.row_sel = false;
+                return;
+            }
+            if self.docs[i].por_guardar() {
+                self.active = i;
+                self.msg = format!(
+                    "«{}» tem alterações por guardar: guarde a consulta antes de mudar de vista",
+                    name
+                );
+                return;
+            }
         }
-        let data = match self.db.as_ref().map(|d| d.load(&name, kind == ObjKind::Table)) {
-            Some(Ok(d)) => d, Some(Err(e)) => { self.msg = format!("Erro ao abrir «{}»: {}", name, e); return; }
-            None => { self.msg = "Nenhuma base de dados aberta".into(); return; }
+        let data = match self
+            .db
+            .as_ref()
+            .map(|d| d.load(&name, kind == ObjKind::Table))
+        {
+            Some(Ok(d)) => d,
+            Some(Err(e)) => {
+                self.msg = format!("Erro ao abrir «{}»: {}", name, e);
+                return;
+            }
+            None => {
+                self.msg = "Nenhuma base de dados aberta".into();
+                return;
+            }
         };
-        let doc = Doc { kind, name, data, sql: String::new(), info: String::new(), info_erro: false, vista: None, sql_orig: String::new(), ordem: None, filtros: Vec::new(), filtro_ativo: true, estr: None, qbe: None, window: DocWindow::default() };
-        match existente { Some(i) => { self.docs[i] = doc; self.active = i; } None => { self.docs.push(doc); self.active = self.docs.len() - 1; } }
-        self.sel = (0, 1); self.edit = None; self.row_sel = false;
+        let doc = Doc {
+            kind,
+            name,
+            data,
+            sql: String::new(),
+            info: String::new(),
+            info_erro: false,
+            vista: None,
+            sql_orig: String::new(),
+            ordem: None,
+            filtros: Vec::new(),
+            filtro_ativo: true,
+            estr: None,
+            qbe: None,
+            window: DocWindow::default(),
+        };
+        match existente {
+            Some(i) => {
+                self.docs[i] = doc;
+                self.active = i;
+            }
+            None => {
+                self.docs.push(doc);
+                self.active = self.docs.len() - 1;
+            }
+        }
+        self.sel = (0, 1);
+        self.edit = None;
+        self.row_sel = false;
     }
 
-    pub(crate) fn novo_doc_qbe(&mut self, qbe: crate::qbe::QueryDesign, nome: String, vista: Option<String>) {
-        let doc = Doc { kind: ObjKind::QueryDesign, name: nome, data: Default::default(), sql: String::new(), info: String::new(), info_erro: false, vista, sql_orig: String::new(), ordem: None, filtros: Vec::new(), filtro_ativo: true, estr: None, qbe: Some(qbe), window: DocWindow::default() };
-        self.docs.push(doc); self.active = self.docs.len() - 1; self.sel = (0, 1); self.edit = None; self.row_sel = false;
+    pub(crate) fn novo_doc_qbe(
+        &mut self,
+        qbe: crate::qbe::QueryDesign,
+        nome: String,
+        vista: Option<String>,
+    ) {
+        let doc = Doc {
+            kind: ObjKind::QueryDesign,
+            name: nome,
+            data: Default::default(),
+            sql: String::new(),
+            info: String::new(),
+            info_erro: false,
+            vista,
+            sql_orig: String::new(),
+            ordem: None,
+            filtros: Vec::new(),
+            filtro_ativo: true,
+            estr: None,
+            qbe: Some(qbe),
+            window: DocWindow::default(),
+        };
+        self.docs.push(doc);
+        self.active = self.docs.len() - 1;
+        self.sel = (0, 1);
+        self.edit = None;
+        self.row_sel = false;
     }
 }
