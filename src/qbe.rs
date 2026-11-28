@@ -48,6 +48,7 @@ pub(crate) struct GridRow {
     pub show: bool,
     pub criteria: String,
     pub or: Vec<String>,
+    pub or_text: String,
     pub group_by: GroupBy,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -138,6 +139,7 @@ impl AccessApp {
                             qbe.joins = parsed.joins;
                             qbe.grid = parsed.grid;
                             qbe.next_alias_id = parsed.next_alias_id;
+                            for r in &mut qbe.grid { if r.or_text.is_empty() && !r.or.is_empty() { r.or_text = r.or.join("; "); } }
                         }
                         Err(e) => {
                             qbe.sql_error = e;
@@ -155,6 +157,18 @@ impl AccessApp {
 
     pub(crate) fn qbe_gerar_sql(&mut self, apenas_preview: bool) {
         let idx = self.active;
+        // sincronizar or_text -> or
+        if let Some(doc) = self.docs.get_mut(idx) {
+            if let Some(qbe) = doc.qbe.as_mut() {
+                for row in &mut qbe.grid {
+                    if !row.or_text.trim().is_empty() {
+                        row.or = row.or_text.split(';').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect();
+                    } else {
+                        row.or.clear();
+                    }
+                }
+            }
+        }
         let sql_res = match self.docs.get(idx).and_then(|d| d.qbe.as_ref()) {
             Some(qbe) => build_sql_from_qbe(qbe),
             None => return,
@@ -332,6 +346,7 @@ impl AccessApp {
             show: true,
             criteria: String::new(),
             or: Vec::new(),
+            or_text: String::new(),
             group_by: GroupBy::None,
         });
         if let Some(t) = qbe.tables.get_mut(table_idx) {
@@ -641,24 +656,22 @@ impl AccessApp {
         }
 
         ui.add_space(4.0);
-        egui::ScrollArea::both().show(ui, |ui| {
+        // Cabeçalho fixo da grelha de campos (não faz scroll)
+        egui::Grid::new("qbe_grid_header")
+            .spacing([4.0, 2.0])
+            .show(ui, |ui| {
+                for h in ["Campo", "Tabela", "Alias", "Ordenar", "Mostrar", "Agrupar", "Critério", "Ou..."] {
+                    ui.label(egui::RichText::new(h).strong().size(13.0));
+                }
+                ui.end_row();
+            });
+        ui.separator();
+        // Corpo da grelha (scroll vertical), ocupa toda a largura disponível
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             egui::Grid::new("qbe_grid")
                 .striped(true)
                 .spacing([4.0, 2.0])
                 .show(ui, |ui| {
-                    for h in [
-                        "Campo",
-                        "Tabela",
-                        "Alias",
-                        "Ordenar",
-                        "Mostrar",
-                        "Agrupar",
-                        "Critério",
-                        "Ou...",
-                    ] {
-                        ui.label(egui::RichText::new(h).strong().size(11.0));
-                    }
-                    ui.end_row();
                     let mut to_remove: Option<usize> = None;
                     let field_options: Vec<String> = qbe
                         .tables
@@ -691,7 +704,7 @@ impl AccessApp {
                                 }
                             });
                         ui.label(qbe.grid[ri].table.clone());
-                        ui.text_edit_singleline(&mut qbe.grid[ri].alias);
+                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].alias).desired_width(f32::INFINITY));
                         egui::ComboBox::from_id_salt(("qbe_sort", ri))
                             .selected_text(match qbe.grid[ri].sort {
                                 SortOrder::Asc => "Ascendente",
@@ -747,11 +760,12 @@ impl AccessApp {
                                     "(não)",
                                 );
                             });
-                        ui.text_edit_singleline(&mut qbe.grid[ri].criteria)
+                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].criteria).desired_width(f32::INFINITY))
                             .on_hover_text(
                                 "Ex: >10, \"Lisboa\", Between 1 And 10, Is Null, Like \"A%\"",
                             );
-                        if ui.small_button("...").clicked() { /* TODO */ }
+                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].or_text).desired_width(f32::INFINITY))
+                            .on_hover_text("Critérios alternativos separados por ;");
                         if ui.small_button("✕").clicked() {
                             to_remove = Some(ri);
                         }
