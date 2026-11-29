@@ -676,6 +676,13 @@ impl AccessApp {
                     if let Some(i) = to_remove { qbe.grid.remove(i); }
                 });
         });
+        // Resultados da última execução
+        let tem_dados = self.docs.get(self.active).map_or(false, |d| !d.data.cols.is_empty());
+        if tem_dados {
+            ui.separator();
+            ui.label(egui::RichText::new("Resultados:").strong().size(13.0));
+            self.datasheet(ui, "", self.active);
+        }
     }
 }
 
