@@ -512,6 +512,7 @@ impl AccessApp {
         {
             let cols = &data.cols;
             let rows = &data.rows;
+            let mostrar_linhas = self.mostrar_linhas;
             egui::ScrollArea::both()
                 .auto_shrink([false, false])
                 .max_height(h)
@@ -529,7 +530,7 @@ impl AccessApp {
                     let p = ui.painter().clone();
                     let o = rect.min;
                     let ty = o.y + vp.min.y;
-                    let line = Stroke::new(1.0_f32, GRID);
+                    let line = Stroke::new(1.0_f32, if mostrar_linhas { GRID } else { Color32::TRANSPARENT });
                     let gb = o.y + grid_h;
                     p.rect_filled(rect, 0.0, Color32::WHITE);
                     p.rect_filled(
