@@ -120,6 +120,7 @@ impl AccessApp {
                 ui.add_space(4.0);
                 if Self::bs_item(ui, "Opções", false).clicked() {
                     self.opcoes_aberto = true;
+                    self.backstage = false;
                 }
                 ui.add_space(4.0);
                 if Self::bs_item(ui, "Sair", false).clicked() {
