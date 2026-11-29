@@ -186,6 +186,7 @@ impl AccessApp {
         let nome = format!("Consulta{}", self.n_consulta);
         let era_nova = nome_existente.is_none();
         self.novo_doc_qbe(qbe, nome, nome_existente);
+        self.tab = 4;
         if era_nova {
             self.qbe_add_table_aberto = true;
         }
