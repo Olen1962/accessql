@@ -467,12 +467,8 @@ pub(crate) fn parse_sql_to_qbe(sql: &str, db: &Database) -> Result<ParsedQbe, St
                 grid_row: None,
             })
             .collect();
-        let col = qtables.len() % 7;
-        let row = qtables.len() / 7;
-        let x = 20.0 + col as f32 * 230.0;
-        let y = 20.0 + row as f32 * 260.0;
-        let h = 40.0 + fields.len() as f32 * 22.0;
-        let rect = Rect::from_min_size(Pos2::new(x, y), Vec2::new(200.0, h));
+        // Rect provisório (posição zero): será posicionado na vista com base em area_origin.
+        let rect = Rect::from_min_size(Pos2::ZERO, Vec2::ZERO);
         qtables.push(QbeTable {
             name: tname.clone(),
             alias: talias.clone(),
@@ -596,6 +592,25 @@ mod tests {
             crate::db::Campo { nome: "Total".into(), tipo: "REAL".into(), ..Default::default() },
         ]).unwrap();
         db
+    }
+
+    #[test]
+    fn parse_user1() {
+        let db = Database::em_memoria().unwrap();
+        db.criar_tabela("Clientes", &[crate::db::Campo{nome:"ID".into(),tipo:"INTEGER".into(),pk:true,..Default::default()},crate::db::Campo{nome:"Nome".into(),tipo:"TEXT".into(),..Default::default()}]).unwrap();
+        db.criar_tabela("ItensEncomenda", &[crate::db::Campo{nome:"EncomendaID".into(),tipo:"INTEGER".into(),..Default::default()},crate::db::Campo{nome:"ProdutoID".into(),tipo:"INTEGER".into(),..Default::default()},crate::db::Campo{nome:"Quantidade".into(),tipo:"REAL".into(),..Default::default()}]).unwrap();
+        db.criar_tabela("Encomendas", &[crate::db::Campo{nome:"ID".into(),tipo:"INTEGER".into(),pk:true,..Default::default()},crate::db::Campo{nome:"Data".into(),tipo:"TEXT".into(),..Default::default()},crate::db::Campo{nome:"ClienteID".into(),tipo:"INTEGER".into(),..Default::default()}]).unwrap();
+        db.criar_tabela("Produtos", &[crate::db::Campo{nome:"ID".into(),tipo:"INTEGER".into(),pk:true,..Default::default()},crate::db::Campo{nome:"Nome".into(),tipo:"TEXT".into(),..Default::default()}]).unwrap();
+        let sql = r#"SELECT "t1"."Nome", "t2"."Data", "t3"."ProdutoID", "t3"."Quantidade", "t4"."Nome" FROM "ItensEncomenda" "t3" INNER JOIN "Clientes" "t1" ON "t2"."ClienteID" = "t1"."ID" INNER JOIN "Encomendas" "t2" ON "t3"."EncomendaID" = "t2"."ID" INNER JOIN "Produtos" "t4" ON "t3"."ProdutoID" = "t4"."ID""#;
+        let r = parse_sql_to_qbe(sql, &db);
+        match &r { Ok(p) => println!("OK tables={} joins={} grid={}", p.tables.len(), p.joins.len(), p.grid.len()), Err(e) => println!("ERR: {}", e) }
+        assert!(r.is_ok());
+
+        // Teste
+        let sql2 = r#"SELECT "t3"."Nome", "t4"."Data" FROM "Encomendas" "t4" INNER JOIN "Clientes" "t3" ON "t4"."ClienteID" = "t3"."ID""#;
+        let r2 = parse_sql_to_qbe(sql2, &db);
+        match &r2 { Ok(p) => println!("OK2 tables={} joins={} grid={}", p.tables.len(), p.joins.len(), p.grid.len()), Err(e) => println!("ERR2: {}", e) }
+        assert!(r2.is_ok());
     }
 
     #[test]

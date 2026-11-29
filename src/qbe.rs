@@ -135,6 +135,18 @@ impl AccessApp {
             self.msg = "Abra ou crie uma base de dados primeiro".into();
             return;
         }
+        // Reutilizar um separador QBE já aberto para a mesma consulta, em vez de
+        // criar sempre um novo (evita duplicados).
+        if let Some(ref nome) = nome_existente {
+            if let Some(i) = self
+                .docs
+                .iter()
+                .position(|d| d.kind == ObjKind::QueryDesign && d.vista.as_deref() == Some(nome))
+            {
+                self.active = i;
+                return;
+            }
+        }
         let mut qbe = QueryDesign::default();
         qbe.next_alias_id = 1;
         qbe.top_height = 0.0;
@@ -532,6 +544,17 @@ impl AccessApp {
         let available = ui.available_rect_before_wrap();
         qbe.area_origin = available.min;
         if qbe.top_height <= 0.0 { qbe.top_height = available.height() * 0.5; }
+        // Posicionar tabelas que ainda não têm posição (ex.: carregadas do parser).
+        for i in 0..qbe.tables.len() {
+            if qbe.tables[i].rect.width() == 0.0 && qbe.tables[i].rect.height() == 0.0 {
+                let col = i % 7;
+                let row = i / 7;
+                let x = qbe.area_origin.x + 20.0 + col as f32 * 230.0;
+                let y = qbe.area_origin.y + 20.0 + row as f32 * 260.0;
+                let h = 40.0 + qbe.tables[i].fields.len() as f32 * 22.0;
+                qbe.tables[i].rect = Rect::from_min_size(Pos2::new(x, y), Vec2::new(200.0, h));
+            }
+        }
         // Altura da área de tabelas (ajustável pelo splitter)
         let mut top_height = qbe.top_height.clamp(120.0, (available.height() - 100.0).max(120.0));
         let table_rect = Rect::from_min_size(available.min, Vec2::new(available.width(), top_height));
