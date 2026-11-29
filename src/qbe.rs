@@ -320,13 +320,47 @@ impl AccessApp {
             let y = qbe.area_origin.y + 20.0 + row as f32 * 260.0;
             let h = 40.0 + fields.len() as f32 * 22.0;
             let rect = Rect::from_min_size(Pos2::new(x, y), Vec2::new(200.0, h));
+            let new_alias = alias.clone();
             qbe.tables.push(QbeTable {
                 name: table_name.to_string(),
-                alias,
+                alias: new_alias.clone(),
                 rect,
                 fields,
                 expanded: true,
             });
+            // Auto-criar joins com base nas relações (foreign keys) existentes
+            if let Ok(rels) = db.lista_relacoes() {
+                let aliases_existentes: Vec<(String, String)> = qbe.tables.iter().map(|t| (t.name.clone(), t.alias.clone())).collect();
+                for r in rels {
+                    // relação entre a nova tabela e uma já presente
+                    let (t1, a1, t2, a2, campo_origem, campo_destino) = if r.tabela.eq_ignore_ascii_case(table_name) {
+                        // nova é origem
+                        let Some((_, a_dest)) = aliases_existentes.iter().find(|(n, _)| n.eq_ignore_ascii_case(&r.ref_tabela)) else { continue; };
+                        (table_name.to_string(), new_alias.clone(), r.ref_tabela.clone(), a_dest.clone(), r.colunas.split(',').next().unwrap_or("").trim().to_string(), r.ref_colunas.split(',').next().unwrap_or("").trim().to_string())
+                    } else if r.ref_tabela.eq_ignore_ascii_case(table_name) {
+                        // nova é destino
+                        let Some((_, a_orig)) = aliases_existentes.iter().find(|(n, _)| n.eq_ignore_ascii_case(&r.tabela)) else { continue; };
+                        (r.tabela.clone(), a_orig.clone(), table_name.to_string(), new_alias.clone(), r.colunas.split(',').next().unwrap_or("").trim().to_string(), r.ref_colunas.split(',').next().unwrap_or("").trim().to_string())
+                    } else {
+                        continue;
+                    };
+                    // evitar duplicados
+                    let ja_existe = qbe.joins.iter().any(|j| {
+                        (j.left_table == a1 && j.right_table == a2 && j.left_field == campo_origem && j.right_field == campo_destino)
+                        || (j.left_table == a2 && j.right_table == a1 && j.left_field == campo_destino && j.right_field == campo_origem)
+                    });
+                    if ja_existe { continue; }
+                    if !campo_origem.is_empty() && !campo_destino.is_empty() {
+                        qbe.joins.push(QbeJoin {
+                            left_table: a1,
+                            left_field: campo_origem,
+                            right_table: a2,
+                            right_field: campo_destino,
+                            join_type: JoinType::Inner,
+                        });
+                    }
+                }
+            }
         }
     }
 
