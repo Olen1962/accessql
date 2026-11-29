@@ -212,11 +212,20 @@ Atualizada em 2026-11-25.
         (`cargo build --release --locked`; binário FreeBSD x86-64 em
         `target/release/accessql`)
 -   **Fora do âmbito desta versão**
-    -   Formulários e Relatórios
+    -   Formulários e Relatórios (ver nota abaixo)
     -   Macros e código
     -   Importação de Excel, Outlook, XML, HTML e Word
     -   Servidores de bases de dados (só SQLite local)
     -   Utilizadores, contas e ligação à rede
+
+------------------------------------------------------------------------
+
+## Nota --- Formulários (futuro)
+
+Apesar de os formulários terem ficado inicialmente fora do âmbito, após
+coerência nos itens atuais (QBE, relações, filtros, ordenação, totais)
+será tentado implementá-los. Manter esta nota como referência para a
+próxima fase do projeto.
 
 ------------------------------------------------------------------------
 
