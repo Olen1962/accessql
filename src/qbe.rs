@@ -94,6 +94,7 @@ pub(crate) struct QueryDesign {
     pub show_sql_preview: bool,
     pub area_origin: Pos2,
     pub join_props: Option<usize>,
+    pub top_height: f32,
 }
 
 #[derive(Clone, Debug)]
@@ -129,6 +130,7 @@ impl AccessApp {
         }
         let mut qbe = QueryDesign::default();
         qbe.next_alias_id = 1;
+        qbe.top_height = 200.0;
         if let Some(ref nome) = nome_existente {
             if let Some(db) = &self.db {
                 if let Ok(sql) = db.view_sql(nome) {
@@ -175,7 +177,7 @@ impl AccessApp {
         }
         let sql_res = match self.docs.get(idx).and_then(|d| d.qbe.as_ref()) {
             Some(qbe) => build_sql_from_qbe(qbe),
-            None => return,
+            None => { self.msg = "Sem documento QBE".into(); return; }
         };
         match sql_res {
             Ok(sql) => {
@@ -184,41 +186,44 @@ impl AccessApp {
                         qbe.sql_text = sql.clone();
                         qbe.sql_error = String::new();
                     }
+                    doc.sql = sql.clone();
                 }
                 if !apenas_preview {
                     let kind_antigo = {
                         let doc = &mut self.docs[idx];
-                        doc.sql = sql;
                         let k = doc.kind;
                         doc.kind = ObjKind::Sql;
                         k
                     };
                     self.executar_sql();
                     self.docs[idx].kind = kind_antigo;
+                    let nrows = self.docs.get(idx).map(|d| d.data.rows.len()).unwrap_or(0);
+                    self.msg = format!("Executado: {} linhas", nrows);
+                } else {
+                    self.msg = format!("SQL: {}", sql);
                 }
             }
             Err(e) => {
                 if let Some(doc) = self.docs.get_mut(idx) {
                     if let Some(qbe) = doc.qbe.as_mut() {
-                        qbe.sql_error = e;
+                        qbe.sql_error = e.clone();
                     }
                 }
+                self.msg = format!("Erro: {}", e);
             }
         }
     }
 
     pub(crate) fn qbe_guardar_como_view(&mut self) {
-        // Gera o SQL antes de pedir o nome
         self.qbe_gerar_sql(true);
-        let Some(doc) = self.docs.get(self.active) else { return };
-        let Some(qbe) = &doc.qbe else { return };
-        if qbe.sql_text.is_empty() || !qbe.sql_error.is_empty() {
-            return;
-        }
+        let Some(doc) = self.docs.get(self.active) else { self.msg = "Sem doc".into(); return; };
+        let Some(qbe) = &doc.qbe else { self.msg = "Sem qbe".into(); return; };
+        if qbe.sql_text.is_empty() || !qbe.sql_error.is_empty() { self.msg = format!("SQL vazio ou erro: {}", qbe.sql_error); return; }
         let sql = qbe.sql_text.clone();
         let nome = doc.vista.clone().unwrap_or_else(|| doc.name.clone());
         if let Some(d) = self.docs.get_mut(self.active) { d.sql = sql; }
         self.pedir_nome = Some(nome);
+        self.msg = format!("pedir_nome={:?}", self.pedir_nome);
     }
 
     pub(crate) fn qbe_dialogo_adicionar_tabela_inline(&mut self, ctx: &egui::Context) {
@@ -477,8 +482,8 @@ impl AccessApp {
 
         let available = ui.available_rect_before_wrap();
         qbe.area_origin = available.min;
-        // Altura fixa para a área de tabelas; grelha ocupa o espaço restante
-        let top_height = 200.0f32;
+        // Altura da área de tabelas (ajustável pelo splitter)
+        let mut top_height = qbe.top_height.clamp(120.0, (available.height() - 100.0).max(120.0));
         let table_rect = Rect::from_min_size(available.min, Vec2::new(available.width(), top_height));
         let (_tr, _) = ui.allocate_exact_size(Vec2::new(available.width(), top_height), Sense::hover());
         let painter = ui.painter().clone();
@@ -581,8 +586,18 @@ impl AccessApp {
             painter.line_segment([*start_pos, *current_pos], Stroke::new(2.0_f32, C_GREEN));
         }
 
+        // Splitter (linha divisória arrastável)
+        let splitter_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height), Vec2::new(available.width(), 6.0));
+        let splitter_resp = ui.interact(splitter_rect, Id::new("qbe_splitter"), Sense::drag());
+        if splitter_resp.dragged() {
+            qbe.top_height = (qbe.top_height + splitter_resp.drag_delta().y).clamp(120.0, (available.height() - 100.0).max(120.0));
+            top_height = qbe.top_height;
+        }
+        painter.rect_filled(splitter_rect, 0.0, Color32::from_rgb(0xD0,0xD0,0xD0));
+        painter.text(splitter_rect.center(), Align2::CENTER_CENTER, "⋮⋮⋮", FontId::proportional(10.0), TEXT);
+        ui.output_mut(|o| { if splitter_resp.hovered() || splitter_resp.dragged() { o.cursor_icon = egui::CursorIcon::ResizeVertical; } });
         // Grelha de campos no espaço restante (painel inferior)
-        let grid_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height + 4.0), Vec2::new(available.width(), (available.height() - top_height - 4.0).max(100.0)));
+        let grid_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height + 6.0), Vec2::new(available.width(), (available.height() - top_height - 10.0).max(100.0)));
         let mut child_ui = ui.child_ui(grid_rect, egui::Layout::top_down(egui::Align::LEFT), None);
         child_ui.label(egui::RichText::new("Campos da consulta:").strong().size(15.0));
         egui::ScrollArea::both().auto_shrink([false, false]).show(&mut child_ui, |ui| {
