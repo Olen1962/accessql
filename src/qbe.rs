@@ -539,19 +539,20 @@ impl AccessApp {
         // Grelha de campos no espaço restante (painel inferior)
         let grid_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height + 4.0), Vec2::new(available.width(), (available.height() - top_height - 4.0).max(100.0)));
         let mut child_ui = ui.child_ui(grid_rect, egui::Layout::top_down(egui::Align::LEFT), None);
-        child_ui.label(egui::RichText::new("Campos da consulta:").strong().size(13.0));
+        child_ui.label(egui::RichText::new("Campos da consulta:").strong().size(15.0));
         egui::ScrollArea::both().auto_shrink([false, false]).show(&mut child_ui, |ui| {
             let field_options: Vec<String> = qbe.tables.iter().flat_map(|t| t.fields.iter().map(|f| format!("{}.{}", t.alias, f.name))).collect();
             egui::Grid::new("qbe_grid")
                 .striped(true)
                 .spacing([6.0, 4.0])
                 .show(ui, |ui| {
-                    // Header: nome do campo
+                    ui.label("");
                     for ri in 0..qbe.grid.len() {
-                        ui.label(egui::RichText::new(format!("Campo {}", ri + 1)).strong().size(12.0));
+                        let nome_campo = if qbe.grid[ri].field.is_empty() { format!("Campo {}", ri + 1) } else { qbe.grid[ri].field.clone() };
+                        ui.label(egui::RichText::new(nome_campo).strong().size(14.0));
                     }
                     ui.end_row();
-                    // Linha: Campo (combo)
+                    ui.label(egui::RichText::new("Campo").strong().size(14.0));
                     for ri in 0..qbe.grid.len() {
                         egui::ComboBox::from_id_salt(("qbe_field_sel", ri))
                             .selected_text(if qbe.grid[ri].field.contains('.') { qbe.grid[ri].field.clone() } else { format!("{}.{}", qbe.grid[ri].table, qbe.grid[ri].field) })
@@ -564,13 +565,13 @@ impl AccessApp {
                             });
                     }
                     ui.end_row();
-                    // Linha: Tabela
+                    ui.label(egui::RichText::new("Tabela").strong().size(14.0));
                     for ri in 0..qbe.grid.len() { ui.label(&qbe.grid[ri].table); }
                     ui.end_row();
-                    // Linha: Alias
+                    ui.label(egui::RichText::new("Alias").strong().size(14.0));
                     for ri in 0..qbe.grid.len() { ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].alias).desired_width(100.0)); }
                     ui.end_row();
-                    // Linha: Ordenar
+                    ui.label(egui::RichText::new("Ordenar").strong().size(14.0));
                     for ri in 0..qbe.grid.len() {
                         egui::ComboBox::from_id_salt(("qbe_sort", ri))
                             .selected_text(match qbe.grid[ri].sort { SortOrder::Asc => "Asc", SortOrder::Desc => "Desc", _ => "-" })
@@ -581,30 +582,30 @@ impl AccessApp {
                             });
                     }
                     ui.end_row();
-                    // Linha: Mostrar
+                    ui.label(egui::RichText::new("Mostrar").strong().size(14.0));
                     for ri in 0..qbe.grid.len() { ui.checkbox(&mut qbe.grid[ri].show, ""); }
                     ui.end_row();
-                    // Linha: Agrupar
+                    ui.label(egui::RichText::new("Agrupar").strong().size(14.0));
                     for ri in 0..qbe.grid.len() {
                         egui::ComboBox::from_id_salt(("qbe_group", ri))
-                            .selected_text(match qbe.grid[ri].group_by { GroupBy::GroupBy => "Agrupar", GroupBy::Sum => "Soma", GroupBy::Avg => "Média", GroupBy::Min => "Mín", GroupBy::Max => "Máx", GroupBy::Count => "Contar", GroupBy::Where => "Onde", _ => "-" })
+                            .selected_text(match qbe.grid[ri].group_by { GroupBy::GroupBy => "Agrupar", GroupBy::Sum => "Soma", GroupBy::Avg => "Média", GroupBy::Min => "Mín", GroupBy::Max => "Máx", GroupBy::Count => "Contar", GroupBy::First => "Primeiro", GroupBy::Last => "Último", GroupBy::Where => "Onde", _ => "-" })
                             .show_ui(ui, |ui| {
                                 for (v, l) in [(GroupBy::GroupBy, "Agrupar"), (GroupBy::Sum, "Soma"), (GroupBy::Avg, "Média"), (GroupBy::Min, "Mín"), (GroupBy::Max, "Máx"), (GroupBy::Count, "Contar"), (GroupBy::Where, "Onde")] { ui.selectable_value(&mut qbe.grid[ri].group_by, v, l); }
                                 ui.selectable_value(&mut qbe.grid[ri].group_by, GroupBy::None, "-");
                             });
                     }
                     ui.end_row();
-                    // Linha: Critério
+                    ui.label(egui::RichText::new("Critério").strong().size(14.0));
                     for ri in 0..qbe.grid.len() {
                         ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].criteria).desired_width(120.0)).on_hover_text("Ex: >10, \"Lisboa\", Between 1 And 10, Is Null, Like \"A%\"");
                     }
                     ui.end_row();
-                    // Linha: Ou...
+                    ui.label(egui::RichText::new("Ou...").strong().size(14.0));
                     for ri in 0..qbe.grid.len() {
                         ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].or_text).desired_width(120.0)).on_hover_text("Critérios alternativos separados por ;");
                     }
                     ui.end_row();
-                    // Linha: eliminar
+                    ui.label("");
                     let mut to_remove: Option<usize> = None;
                     for ri in 0..qbe.grid.len() {
                         if ui.small_button("✕").clicked() { to_remove = Some(ri); }
@@ -613,7 +614,6 @@ impl AccessApp {
                     if let Some(i) = to_remove { qbe.grid.remove(i); }
                 });
         });
-
     }
 }
 
