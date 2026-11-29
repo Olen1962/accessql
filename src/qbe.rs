@@ -436,7 +436,7 @@ impl AccessApp {
                 qbe.show_sql_preview = true;
             }
             if ui
-                .add(egui::Button::new("💾 Guardar como Consulta").min_size(Vec2::new(150.0, 24.0)))
+                .add(egui::Button::new("💾 Guardar como").min_size(Vec2::new(120.0, 24.0)))
                 .clicked()
             {
                 self.qbe_guardar_pendente = true;
