@@ -152,7 +152,11 @@ impl AccessApp {
         }
         self.n_consulta += 1;
         let nome = format!("Consulta{}", self.n_consulta);
+        let era_nova = nome_existente.is_none();
         self.novo_doc_qbe(qbe, nome, nome_existente);
+        if era_nova {
+            self.qbe_add_table_aberto = true;
+        }
     }
 
     pub(crate) fn qbe_gerar_sql(&mut self, apenas_preview: bool) {
@@ -316,8 +320,8 @@ impl AccessApp {
                     grid_row: None,
                 })
                 .collect();
-            let col = qbe.tables.len() % 2;
-            let row = qbe.tables.len() / 2;
+            let col = qbe.tables.len() % 3;
+            let row = qbe.tables.len() / 3;
             let x = qbe.area_origin.x + 20.0 + col as f32 * 230.0;
             let y = qbe.area_origin.y + 20.0 + row as f32 * 260.0;
             let h = 40.0 + fields.len() as f32 * 22.0;

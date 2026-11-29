@@ -33,7 +33,8 @@ fn main() -> eframe::Result<()> {
             .with_inner_size([1366.0, 820.0])
             .with_min_inner_size([1150.0, 600.0])
             .with_title("AccesSQL")
-            .with_app_id("accessql"),
+            .with_app_id("accessql")
+            .with_maximized(true),
         ..Default::default()
     };
     eframe::run_native(
