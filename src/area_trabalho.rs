@@ -37,6 +37,9 @@ impl AccessApp {
     // ───────────── workspace ─────────────
     pub(crate) fn workspace(&mut self, ctx: &egui::Context) {
         if self.docs.is_empty() {
+            egui::CentralPanel::default()
+                .frame(Frame::none().fill(Color32::WHITE))
+                .show(ctx, |_| {});
             return;
         }
         self.active = self.active.min(self.docs.len() - 1);

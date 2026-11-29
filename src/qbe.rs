@@ -144,6 +144,7 @@ impl AccessApp {
                 .position(|d| d.kind == ObjKind::QueryDesign && d.vista.as_deref() == Some(nome))
             {
                 self.active = i;
+                self.tab = 4;
                 return;
             }
         }
