@@ -210,7 +210,8 @@ impl AccessApp {
                         qbe.sql_error = e.clone();
                     }
                 }
-                self.msg = format!("Erro: {}", e);
+                let trad = if e.contains("no such column") { e.replace("no such column", "coluna inexistente") } else { e };
+                self.msg = format!("Erro: {}", trad);
             }
         }
     }
@@ -679,6 +680,7 @@ impl AccessApp {
         // Resultados da última execução
         let tem_dados = self.docs.get(self.active).map_or(false, |d| !d.data.cols.is_empty());
         if tem_dados {
+            ui.add_space(12.0);
             ui.separator();
             ui.label(egui::RichText::new("Resultados:").strong().size(13.0));
             self.datasheet(ui, "", self.active);
