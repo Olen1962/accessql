@@ -95,6 +95,8 @@ pub(crate) struct QueryDesign {
     pub area_origin: Pos2,
     pub join_props: Option<usize>,
     pub top_height: f32,
+    pub modo_resultado: bool,
+    pub erro_popup: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -131,6 +133,8 @@ impl AccessApp {
         let mut qbe = QueryDesign::default();
         qbe.next_alias_id = 1;
         qbe.top_height = 200.0;
+        qbe.modo_resultado = false;
+        qbe.erro_popup = None;
         if let Some(ref nome) = nome_existente {
             if let Some(db) = &self.db {
                 if let Ok(sql) = db.view_sql(nome) {
@@ -200,6 +204,9 @@ impl AccessApp {
                     self.docs[idx].kind = kind_antigo;
                     let nrows = self.docs.get(idx).map(|d| d.data.rows.len()).unwrap_or(0);
                     self.msg = format!("Executado: {} linhas", nrows);
+                    if let Some(doc) = self.docs.get_mut(idx) {
+                        if let Some(q) = doc.qbe.as_mut() { q.modo_resultado = true; }
+                    }
                 } else {
                     self.msg = format!("SQL: {}", sql);
                 }
@@ -212,6 +219,9 @@ impl AccessApp {
                 }
                 let trad = if e.contains("no such column") { e.replace("no such column", "coluna inexistente") } else { e };
                 self.msg = format!("Erro: {}", trad);
+                if let Some(doc) = self.docs.get_mut(idx) {
+                    if let Some(q) = doc.qbe.as_mut() { q.erro_popup = Some(trad.clone()); }
+                }
             }
         }
     }
@@ -423,11 +433,25 @@ impl AccessApp {
 
     pub(crate) fn qbe_view(&mut self, ui: &mut Ui, qbe: &mut QueryDesign) {
         ui.horizontal(|ui| {
-            if ui
-                .add(egui::Button::new("▶ Executar").min_size(Vec2::new(90.0, 24.0)))
-                .clicked()
-            {
-                self.qbe_executar_pendente = true;
+            if qbe.modo_resultado {
+                if ui
+                    .add(egui::Button::new("✏ Desenho").min_size(Vec2::new(90.0, 24.0)))
+                    .clicked()
+                {
+                    // voltar ao design: limpar resultados
+                    if let Some(doc) = self.docs.get_mut(self.active) {
+                        doc.data = Default::default();
+                        doc.info.clear();
+                        if let Some(q) = doc.qbe.as_mut() { q.modo_resultado = false; }
+                    }
+                }
+            } else {
+                if ui
+                    .add(egui::Button::new("▶ Executar").min_size(Vec2::new(90.0, 24.0)))
+                    .clicked()
+                {
+                    self.qbe_executar_pendente = true;
+                }
             }
             if ui
                 .add(egui::Button::new("👁 Pré-visualizar SQL").min_size(Vec2::new(130.0, 24.0)))

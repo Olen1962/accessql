@@ -104,6 +104,25 @@ impl eframe::App for AccessApp {
         if join_props_aberto {
             self.qbe_dialogo_join_props(ctx);
         }
+        // Popup de erro do QBE
+        let erro_popup = self.docs.get(self.active).and_then(|d| d.qbe.as_ref()).and_then(|q| q.erro_popup.clone());
+        if let Some(err) = erro_popup {
+            let mut fechar = false;
+            egui::Window::new("Erro na consulta")
+                .collapsible(false)
+                .resizable(false)
+                .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+                .show(ctx, |ui| {
+                    ui.label(egui::RichText::new(err).color(egui::Color32::from_rgb(0xB0,0,0x20)));
+                    ui.add_space(8.0);
+                    if ui.button("OK").clicked() { fechar = true; }
+                });
+            if fechar {
+                if let Some(doc) = self.docs.get_mut(self.active) {
+                    if let Some(q) = doc.qbe.as_mut() { q.erro_popup = None; }
+                }
+            }
+        }
 
         self.qat(ctx);
         self.tab_strip(ctx);
