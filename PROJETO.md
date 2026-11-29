@@ -437,14 +437,19 @@ uma razão técnica concreta ou pedido do utilizador.
 -   **Funcionalidade:** o âmbito definido nas secções 5 e 6 está
     implementado, incluindo edição, estrutura, SQL, CSV, validação,
     relações, índices, desfazer/refazer, duplicação e zoom.
+-   **Janelas destacáveis:** infraestrutura existente (`DocWindow`,
+    `workspace()` com `egui::Window` para docs flutuantes, `destak.rs`
+    com cálculo de zona de dock e `unir_doc`). Agora integrada na
+    interface: botão ↗ nos separadores ancorados para destacar o
+    documento, botão ⌂ na barra de título das janelas flutuantes para
+    ancorar, e drag-and-dock nos separadores para reposicionar (com
+    indicador visual de zona: esquerda, direita, cima, baixo, centro).
+    Arrastar para fora de qualquer tab destaca o documento.
 -   **Validação conhecida:** `cargo check --locked` sem avisos;
-    `cargo test --locked` com 16/16 testes; build release concluído.
-    Estes resultados pertencem à última sessão registada e não
-    significam que tenham sido repetidos em 2026-11-25.
--   **Nesta atualização:** foi reorganizada a documentação para separar
-    o contexto permanente (`PROJETO.md`) do acompanhamento de tarefas
-    (`CHECKLIST.md`). Não foram alterados nem testados ficheiros de
-    código nesta sessão.
+    `cargo test --locked` com 19/19 testes.
+-   **Nesta atualização:** janelas destacáveis com drag-and-dock nos
+    separadores ancorados. Commit `b32d027` na branch `imagem-analise`,
+    push para o remoto efetuado.
 -   **Fonte de verdade para o trabalho seguinte:** `CHECKLIST.md` para
     tarefas e progresso; ficheiros atuais fornecidos pelo utilizador
     para alterações de código.
@@ -472,3 +477,11 @@ evitando manter o mesmo histórico nos dois documentos.
 -   **2026-11-25:** atualização deste `PROJETO.md` para eliminar a
     duplicação com `CHECKLIST.md`. Sem alterações ao código e sem novos
     testes nesta sessão.
+-   **2026-11-29:** janelas destacáveis integradas na interface: botão
+    ↗ nos separadores ancorados para destacar o documento, botão ⌂ na
+    barra de título das janelas flutuantes para ancorar, e
+    drag-and-dock nos separadores para reposicionar com indicador
+    visual de zona (esquerda/direita/cima/baixo/centro). Arrastar para
+    fora de qualquer tab destaca o documento. `cargo check` sem avisos;
+    `cargo test` 19/19. Commit `b32d027` na branch `imagem-analise`,
+    push para o remoto efetuado.

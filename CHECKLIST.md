@@ -104,6 +104,14 @@ Atualizada em 2026-11-25.
         gravação é automática)
     -   [x] Botão de ajuda «?» removido (botões sem função real não
         ficam)
+-   **Janelas destacáveis (drag-and-dock)**
+    -   [x] Botão ↗ nos separadores ancorados para destacar o documento
+    -   [x] Botão ⌂ na barra de título das janelas flutuantes para ancorar
+    -   [x] Arrastar um separador sobre outro reposiciona com indicador
+        visual de zona (esquerda/direita/cima/baixo/centro)
+    -   [x] Arrastar para fora de qualquer separador destaca o documento
+    -   [ ] Arrastar da barra de título da janela flutuante para ancorar
+    -   [ ] Dock preview ao arrastar janela flutuante sobre área principal
 -   **Painel de navegação**
     -   [x] Tabelas e Consultas lidas do catálogo da base de dados
     -   [x] Caixa «Procurar...» a filtrar a lista
