@@ -204,14 +204,16 @@ impl AccessApp {
     }
 
     pub(crate) fn qbe_guardar_como_view(&mut self) {
-        let Some(doc) = self.docs.get(self.active) else {
-            return;
-        };
+        // Gera o SQL antes de pedir o nome
+        self.qbe_gerar_sql(true);
+        let Some(doc) = self.docs.get(self.active) else { return };
         let Some(qbe) = &doc.qbe else { return };
         if qbe.sql_text.is_empty() || !qbe.sql_error.is_empty() {
             return;
         }
+        let sql = qbe.sql_text.clone();
         let nome = doc.vista.clone().unwrap_or_else(|| doc.name.clone());
+        if let Some(d) = self.docs.get_mut(self.active) { d.sql = sql; }
         self.pedir_nome = Some(nome);
     }
 
@@ -461,6 +463,11 @@ impl AccessApp {
         }
         if !qbe.sql_error.is_empty() {
             ui.colored_label(Color32::from_rgb(0xB0, 0, 0x20), &qbe.sql_error);
+            ui.separator();
+        }
+        let info = self.docs.get(self.active).map(|d| (d.info.clone(), d.info_erro)).unwrap_or_default();
+        if !info.0.is_empty() {
+            ui.horizontal_wrapped(|ui| { ui.label(egui::RichText::new(&info.0).color(if info.1 { Color32::from_rgb(0xB0,0,0x20) } else { Color32::from_rgb(0x2B,0x5A,0x9E) })); });
             ui.separator();
         }
 
