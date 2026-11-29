@@ -432,14 +432,15 @@ impl AccessApp {
 
         let available = ui.available_rect_before_wrap();
         qbe.area_origin = available.min;
-        let top_height = 260.0f32;
-
-        let (top_rect, _top_resp) =
-            ui.allocate_exact_size(Vec2::new(available.width(), top_height), Sense::hover());
+        // Altura fixa para a área de tabelas; grelha ocupa o espaço restante
+        let top_height = 200.0f32;
+        let table_rect = Rect::from_min_size(available.min, Vec2::new(available.width(), top_height));
+        let (_tr, _) = ui.allocate_exact_size(Vec2::new(available.width(), top_height), Sense::hover());
         let painter = ui.painter().clone();
-        painter.rect_filled(top_rect, 0.0, Color32::from_rgb(0xF8, 0xF8, 0xF8));
-        painter.rect_stroke(top_rect, 0.0, Stroke::new(1.0, GRID));
+        painter.rect_filled(table_rect, 0.0, Color32::from_rgb(0xF8, 0xF8, 0xF8));
+        painter.rect_stroke(table_rect, 0.0, Stroke::new(1.0_f32, GRID));
 
+        // Joins
         for ji in 0..qbe.joins.len() {
             let join = &qbe.joins[ji];
             if let (Some(left_t), Some(right_t)) = (
@@ -448,31 +449,16 @@ impl AccessApp {
             ) {
                 let p1 = Pos2::new(left_t.rect.right(), left_t.rect.center().y);
                 let p2 = Pos2::new(right_t.rect.left(), right_t.rect.center().y);
-                let color = match join.join_type {
-                    JoinType::Inner => C_BLUE,
-                    JoinType::Left => C_ORANGE,
-                    JoinType::Right => C_GREEN,
-                };
-                painter.line_segment([p1, p2], Stroke::new(2.0, color));
-                let mid = (p1 + p2.to_vec2()) * 0.5;
+                let color = match join.join_type { JoinType::Inner => C_BLUE, JoinType::Left => C_ORANGE, JoinType::Right => C_GREEN };
+                painter.line_segment([p1, p2], Stroke::new(2.0_f32, color));
+                let mid = (p1 + p2.to_vec2()) * 0.5f32;
                 let dir = (p2 - p1).normalized();
                 let perp = Vec2::new(-dir.y, dir.x) * 5.0;
-                painter.add(eframe::egui::Shape::convex_polygon(
-                    vec![
-                        mid + dir * 10.0,
-                        mid - dir * 5.0 + perp,
-                        mid - dir * 5.0 - perp,
-                    ],
-                    color,
-                    Stroke::NONE,
-                ));
+                painter.add(eframe::egui::Shape::convex_polygon(vec![mid + dir * 10.0, mid - dir * 5.0 + perp, mid - dir * 5.0 - perp], color, Stroke::NONE));
                 painter.text(mid, Align2::CENTER_CENTER, match join.join_type { JoinType::Inner => "I", JoinType::Left => "L", JoinType::Right => "R" }, FontId::proportional(9.0), Color32::WHITE);
-                // duplo clique abre propriedades do join
                 let hit = Rect::from_center_size(mid, Vec2::new(28.0, 28.0));
                 let resp = ui.interact(hit, Id::new(("qbe_join", ji)), Sense::click());
-                if resp.double_clicked() {
-                    qbe.join_props = Some(ji);
-                }
+                if resp.double_clicked() { qbe.join_props = Some(ji); }
                 if resp.clicked() {
                     let j = &mut qbe.joins[ji];
                     j.join_type = match j.join_type { JoinType::Inner => JoinType::Left, JoinType::Left => JoinType::Right, JoinType::Right => JoinType::Inner };
@@ -480,153 +466,57 @@ impl AccessApp {
             }
         }
 
+        // Tabelas
         let mut table_to_remove: Option<usize> = None;
         for ti in 0..qbe.tables.len() {
             let rect = qbe.tables[ti].rect;
             let header = Rect::from_min_max(rect.min, Pos2::new(rect.max.x, rect.min.y + 24.0));
-            // Mover a tabela pelo corpo (espaço vazio) ou pelo cabeçalho; campos têm prioridade para ligar
             let body_resp = ui.interact(rect, Id::new(("qbe_table_body", ti)), Sense::click_and_drag());
             if body_resp.dragged() {
                 let nr = rect.translate(body_resp.drag_delta());
-                let dy = if nr.min.y < top_rect.min.y {
-                    top_rect.min.y - nr.min.y
-                } else {
-                    0.0
-                };
-                qbe.tables[ti].rect = nr.translate(Vec2::new(0.0, dy));
+                let dy = if nr.min.y < table_rect.min.y { table_rect.min.y - nr.min.y } else { 0.0f32 };
+                qbe.tables[ti].rect = nr.translate(Vec2::new(0.0f32, dy));
             }
             let resp = ui.interact(header, Id::new(("qbe_table", ti)), Sense::click_and_drag());
             if resp.dragged() {
                 let nr = rect.translate(resp.drag_delta());
-                let dy = if nr.min.y < top_rect.min.y {
-                    top_rect.min.y - nr.min.y
-                } else {
-                    0.0
-                };
-                qbe.tables[ti].rect = nr.translate(Vec2::new(0.0, dy));
+                let dy = if nr.min.y < table_rect.min.y { table_rect.min.y - nr.min.y } else { 0.0f32 };
+                qbe.tables[ti].rect = nr.translate(Vec2::new(0.0f32, dy));
             }
             painter.rect_filled(header, 0.0, RIBBON_BG);
-            painter.text(
-                Pos2::new(header.min.x + 8.0, header.center().y),
-                Align2::LEFT_CENTER,
-                "⠿",
-                FontId::proportional(12.0),
-                TEXT,
-            );
-            painter.text(
-                header.center(),
-                Align2::CENTER_CENTER,
-                qbe.tables[ti].name.clone(),
-                FontId::proportional(12.0),
-                TEXT,
-            );
-
-            let close_r = Rect::from_min_size(
-                Pos2::new(rect.max.x - 20.0, rect.min.y + 2.0),
-                Vec2::splat(18.0),
-            );
-            if ui.put(close_r, egui::Button::new("✕")).clicked() {
-                table_to_remove = Some(ti);
-            }
-
+            painter.text(Pos2::new(header.min.x + 8.0, header.center().y), Align2::LEFT_CENTER, "⠿", FontId::proportional(12.0), TEXT);
+            painter.text(header.center(), Align2::CENTER_CENTER, qbe.tables[ti].name.clone(), FontId::proportional(12.0), TEXT);
+            let close_r = Rect::from_min_size(Pos2::new(rect.max.x - 20.0, rect.min.y + 2.0), Vec2::splat(18.0));
+            if ui.put(close_r, egui::Button::new("✕")).clicked() { table_to_remove = Some(ti); }
             let alias = qbe.tables[ti].alias.clone();
             let mut y = header.max.y + 4.0;
             for fi in 0..qbe.tables[ti].fields.len() {
                 let field_name = qbe.tables[ti].fields[fi].name.clone();
                 let field_tipo = qbe.tables[ti].fields[fi].tipo.clone();
                 let in_grid = qbe.tables[ti].fields[fi].grid_row.is_some();
-                let field_rect = Rect::from_min_size(
-                    Pos2::new(rect.min.x + 4.0, y),
-                    Vec2::new(rect.width() - 8.0, 20.0),
-                );
-                let bg = if in_grid {
-                    Color32::from_rgb(0xCF, 0xE0, 0xF7)
-                } else {
-                    Color32::TRANSPARENT
-                };
+                let field_rect = Rect::from_min_size(Pos2::new(rect.min.x + 4.0, y), Vec2::new(rect.width() - 8.0, 20.0));
+                let bg = if in_grid { Color32::from_rgb(0xCF,0xE0,0xF7) } else { Color32::TRANSPARENT };
                 painter.rect_filled(field_rect, 0.0, bg);
-
-                let pk = field_name.eq_ignore_ascii_case("id")
-                    || field_name.to_lowercase().ends_with("_id");
-                if pk {
-                    painter.text(
-                        Pos2::new(field_rect.min.x + 4.0, field_rect.center().y),
-                        Align2::LEFT_CENTER,
-                        "🔑",
-                        FontId::proportional(10.0),
-                        C_RED,
-                    );
-                }
-
+                let pk = field_name.eq_ignore_ascii_case("id") || field_name.to_lowercase().ends_with("_id");
+                if pk { painter.text(Pos2::new(field_rect.min.x + 4.0, field_rect.center().y), Align2::LEFT_CENTER, "🔑", FontId::proportional(10.0), C_RED); }
                 let txt = format!("{} ({})", field_name, field_tipo);
-                painter.text(
-                    Pos2::new(
-                        field_rect.min.x + (if pk { 20.0 } else { 4.0 }),
-                        field_rect.center().y,
-                    ),
-                    Align2::LEFT_CENTER,
-                    txt,
-                    FontId::proportional(11.0),
-                    TEXT,
-                );
-
-                let field_resp = ui.interact(
-                    field_rect,
-                    Id::new(("qbe_field", ti, &field_name)),
-                    Sense::click_and_drag(),
-                );
-                if field_resp.double_clicked() {
-                    self.qbe_adicionar_campo_na_grelha(qbe, ti, &field_name, &alias);
-                }
-                if field_resp.drag_started() {
-                    qbe.drag = Some(DragState::ConnectField {
-                        from_table: ti,
-                        from_field: field_name.clone(),
-                        start_pos: field_resp
-                            .interact_pointer_pos()
-                            .unwrap_or(field_rect.center()),
-                        current_pos: field_resp
-                            .interact_pointer_pos()
-                            .unwrap_or(field_rect.center()),
-                    });
-                }
-                if field_resp.dragged() {
-                    if let Some(DragState::ConnectField { current_pos, .. }) = &mut qbe.drag {
-                        *current_pos = field_resp.interact_pointer_pos().unwrap_or(*current_pos);
-                    }
-                }
+                painter.text(Pos2::new(field_rect.min.x + (if pk {20.0} else {4.0}), field_rect.center().y), Align2::LEFT_CENTER, txt, FontId::proportional(11.0), TEXT);
+                let field_resp = ui.interact(field_rect, Id::new(("qbe_field", ti, &field_name)), Sense::click_and_drag());
+                if field_resp.double_clicked() { self.qbe_adicionar_campo_na_grelha(qbe, ti, &field_name, &alias); }
+                if field_resp.drag_started() { qbe.drag = Some(DragState::ConnectField { from_table: ti, from_field: field_name.clone(), start_pos: field_resp.interact_pointer_pos().unwrap_or(field_rect.center()), current_pos: field_resp.interact_pointer_pos().unwrap_or(field_rect.center()) }); }
+                if field_resp.dragged() { if let Some(DragState::ConnectField { current_pos, .. }) = &mut qbe.drag { *current_pos = field_resp.interact_pointer_pos().unwrap_or(*current_pos); } }
                 if field_resp.drag_stopped() {
-                    if let Some(DragState::ConnectField {
-                        from_table,
-                        from_field,
-                        current_pos,
-                        ..
-                    }) = qbe.drag.take()
-                    {
+                    if let Some(DragState::ConnectField { from_table, from_field, current_pos, .. }) = qbe.drag.take() {
                         let from_alias = qbe.tables[from_table].alias.clone();
                         for ti2 in 0..qbe.tables.len() {
-                            if ti2 == from_table {
-                                continue;
-                            }
+                            if ti2 == from_table { continue; }
                             let t2_alias = qbe.tables[ti2].alias.clone();
                             let t2_rect = qbe.tables[ti2].rect;
                             for fi2 in 0..qbe.tables[ti2].fields.len() {
                                 let f2_name = qbe.tables[ti2].fields[fi2].name.clone();
-                                let f2_rect = Rect::from_min_size(
-                                    Pos2::new(
-                                        t2_rect.min.x + 4.0,
-                                        t2_rect.min.y + 28.0 + fi2 as f32 * 22.0,
-                                    ),
-                                    Vec2::new(t2_rect.width() - 8.0, 20.0),
-                                );
+                                let f2_rect = Rect::from_min_size(Pos2::new(t2_rect.min.x + 4.0, t2_rect.min.y + 28.0 + fi2 as f32 * 22.0), Vec2::new(t2_rect.width() - 8.0, 20.0));
                                 if f2_rect.contains(current_pos) {
-                                    qbe.joins.push(QbeJoin {
-                                        left_table: from_alias.clone(),
-                                        left_field: from_field.clone(),
-                                        right_table: t2_alias.clone(),
-                                        right_field: f2_name.clone(),
-                                        join_type: JoinType::Inner,
-                                    });
+                                    qbe.joins.push(QbeJoin { left_table: from_alias.clone(), left_field: from_field.clone(), right_table: t2_alias.clone(), right_field: f2_name.clone(), join_type: JoinType::Inner });
                                     break;
                                 }
                             }
@@ -639,28 +529,19 @@ impl AccessApp {
         if let Some(i) = table_to_remove {
             let alias = qbe.tables[i].alias.clone();
             qbe.tables.remove(i);
-            qbe.joins
-                .retain(|j| j.left_table != alias && j.right_table != alias);
+            qbe.joins.retain(|j| j.left_table != alias && j.right_table != alias);
             qbe.grid.retain(|r| r.table != alias);
         }
-
-        if let Some(DragState::ConnectField {
-            start_pos,
-            current_pos,
-            ..
-        }) = &qbe.drag
-        {
-            painter.line_segment([*start_pos, *current_pos], Stroke::new(2.0, C_GREEN));
+        if let Some(DragState::ConnectField { start_pos, current_pos, .. }) = &qbe.drag {
+            painter.line_segment([*start_pos, *current_pos], Stroke::new(2.0_f32, C_GREEN));
         }
 
-        ui.add_space(4.0);
-        // Grelha de campos em layout vertical (cada campo é um bloco), scroll vertical
-        let field_options: Vec<String> = qbe
-            .tables
-            .iter()
-            .flat_map(|t| t.fields.iter().map(|f| format!("{}.{}", t.alias, f.name)))
-            .collect();
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        // Grelha de campos no espaço restante (painel inferior)
+        let grid_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height + 4.0), Vec2::new(available.width(), (available.height() - top_height - 4.0).max(100.0)));
+        let mut child_ui = ui.child_ui(grid_rect, egui::Layout::top_down(egui::Align::LEFT), None);
+        child_ui.label(egui::RichText::new("Campos da consulta:").strong().size(13.0));
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(&mut child_ui, |ui| {
+            let field_options: Vec<String> = qbe.tables.iter().flat_map(|t| t.fields.iter().map(|f| format!("{}.{}", t.alias, f.name))).collect();
             let mut to_remove: Option<usize> = None;
             for ri in 0..qbe.grid.len() {
                 egui::Frame::group(ui.style()).show(ui, |ui| {
@@ -672,50 +553,24 @@ impl AccessApp {
                         });
                     });
                     ui.separator();
-                    // Tabela (campo)
                     ui.horizontal(|ui| {
                         ui.label("Campo:");
                         egui::ComboBox::from_id_salt(("qbe_field_sel", ri))
-                            .selected_text(if qbe.grid[ri].field.contains('.') {
-                                qbe.grid[ri].field.clone()
-                            } else {
-                                format!("{}.{}", qbe.grid[ri].table, qbe.grid[ri].field)
-                            })
+                            .selected_text(if qbe.grid[ri].field.contains('.') { qbe.grid[ri].field.clone() } else { format!("{}.{}", qbe.grid[ri].table, qbe.grid[ri].field) })
                             .show_ui(ui, |ui| {
                                 for opt in &field_options {
-                                    if ui
-                                        .selectable_label(
-                                            qbe.grid[ri].field
-                                                == opt.split('.').nth(1).unwrap_or(""),
-                                            opt,
-                                        )
-                                        .clicked()
-                                    {
-                                        if let Some((t, f)) = opt.split_once('.') {
-                                            qbe.grid[ri].table = t.to_string();
-                                            qbe.grid[ri].field = f.to_string();
-                                            Self::qbe_sync_grid_row(qbe, ri, opt);
-                                        }
+                                    if ui.selectable_label(qbe.grid[ri].field == opt.split('.').nth(1).unwrap_or(""), opt).clicked() {
+                                        if let Some((t, f)) = opt.split_once('.') { qbe.grid[ri].table = t.to_string(); qbe.grid[ri].field = f.to_string(); Self::qbe_sync_grid_row(qbe, ri, opt); }
                                     }
                                 }
                             });
                     });
-                    ui.horizontal(|ui| {
-                        ui.label("Tabela:");
-                        ui.label(&qbe.grid[ri].table);
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label("Alias:");
-                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].alias).desired_width(f32::INFINITY));
-                    });
+                    ui.horizontal(|ui| { ui.label("Tabela:"); ui.label(&qbe.grid[ri].table); });
+                    ui.horizontal(|ui| { ui.label("Alias:"); ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].alias).desired_width(f32::INFINITY)); });
                     ui.horizontal(|ui| {
                         ui.label("Ordenar:");
                         egui::ComboBox::from_id_salt(("qbe_sort", ri))
-                            .selected_text(match qbe.grid[ri].sort {
-                                SortOrder::Asc => "Ascendente",
-                                SortOrder::Desc => "Descendente",
-                                _ => "(não)",
-                            })
+                            .selected_text(match qbe.grid[ri].sort { SortOrder::Asc => "Ascendente", SortOrder::Desc => "Descendente", _ => "(não)" })
                             .show_ui(ui, |ui| {
                                 ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::None, "(não)");
                                 ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Asc, "Ascendente");
@@ -726,49 +581,24 @@ impl AccessApp {
                     ui.horizontal(|ui| {
                         ui.label("Agrupar:");
                         egui::ComboBox::from_id_salt(("qbe_group", ri))
-                            .selected_text(match qbe.grid[ri].group_by {
-                                GroupBy::GroupBy => "Agrupar",
-                                GroupBy::Sum => "Soma",
-                                GroupBy::Avg => "Média",
-                                GroupBy::Min => "Mín",
-                                GroupBy::Max => "Máx",
-                                GroupBy::Count => "Contar",
-                                GroupBy::First => "Primeiro",
-                                GroupBy::Last => "Último",
-                                GroupBy::Where => "Onde",
-                                _ => "(não)",
-                            })
+                            .selected_text(match qbe.grid[ri].group_by { GroupBy::GroupBy => "Agrupar", GroupBy::Sum => "Soma", GroupBy::Avg => "Média", GroupBy::Min => "Mín", GroupBy::Max => "Máx", GroupBy::Count => "Contar", GroupBy::First => "Primeiro", GroupBy::Last => "Último", GroupBy::Where => "Onde", _ => "(não)" })
                             .show_ui(ui, |ui| {
-                                for (v, l) in [
-                                    (GroupBy::GroupBy, "Agrupar"),
-                                    (GroupBy::Sum, "Soma"),
-                                    (GroupBy::Avg, "Média"),
-                                    (GroupBy::Min, "Mín"),
-                                    (GroupBy::Max, "Máx"),
-                                    (GroupBy::Count, "Contar"),
-                                    (GroupBy::Where, "Onde"),
-                                ] {
-                                    ui.selectable_value(&mut qbe.grid[ri].group_by, v, l);
-                                }
+                                for (v, l) in [(GroupBy::GroupBy, "Agrupar"), (GroupBy::Sum, "Soma"), (GroupBy::Avg, "Média"), (GroupBy::Min, "Mín"), (GroupBy::Max, "Máx"), (GroupBy::Count, "Contar"), (GroupBy::Where, "Onde")] { ui.selectable_value(&mut qbe.grid[ri].group_by, v, l); }
                                 ui.selectable_value(&mut qbe.grid[ri].group_by, GroupBy::None, "(não)");
                             });
                     });
                     ui.horizontal(|ui| {
                         ui.label("Critério:");
-                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].criteria).desired_width(f32::INFINITY))
-                            .on_hover_text("Ex: >10, \"Lisboa\", Between 1 And 10, Is Null, Like \"A%\"");
+                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].criteria).desired_width(f32::INFINITY)).on_hover_text("Ex: >10, \"Lisboa\", Between 1 And 10, Is Null, Like \"A%\"");
                     });
                     ui.horizontal(|ui| {
                         ui.label("Ou...:");
-                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].or_text).desired_width(f32::INFINITY))
-                            .on_hover_text("Critérios alternativos separados por ;");
+                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].or_text).desired_width(f32::INFINITY)).on_hover_text("Critérios alternativos separados por ;");
                     });
                 });
                 ui.add_space(4.0);
             }
-            if let Some(i) = to_remove {
-                qbe.grid.remove(i);
-            }
+            if let Some(i) = to_remove { qbe.grid.remove(i); }
         });
     }
 }
