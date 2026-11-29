@@ -135,7 +135,7 @@ Atualizada em 2026-11-25.
     -   [x] Procurar com realce das células encontradas
     -   [x] Validação do valor ao gravar (tipo do campo, obrigatório,
         datas, Sim/Não); também na colagem e na importação CSV
-    -   [ ] Largura das colunas ajustável com o rato
+    -   [x] Largura das colunas ajustável com o rato (folha de dados)
     -   [ ] Linha de totais
     -   [x] Totais da coluna numa janela
     -   [ ] Ordenar por várias colunas
@@ -220,12 +220,19 @@ Atualizada em 2026-11-25.
 
 ------------------------------------------------------------------------
 
-## Registo da atualização --- 2026-11-25
+## Registo da atualização --- 2026-11-29
 
--   Atualizada a data do documento.
--   Preservadas as tarefas, decisões e estados assinalados na checklist
-    fornecida.
--   A auditoria do repositório identificou que os testes automáticos
-    mais recentes registados são 13/13 e que o passo 9 foi enviado para
-    `main`.
--   Não foram executados novos testes nem compilação nesta atualização.
+-   QBE: construtor visual de consultas completo (tabelas, joins por
+    arrastar, campos, critérios, agrupamento, ordenação, execução e
+    guardar como VIEW).
+-   Auto-criação de joins com base nas relações (foreign keys) existentes.
+-   Janela «Relações»: criar e eliminar relações com integridade
+    referencial, ON DELETE e ON UPDATE.
+-   Vistas Estrutura: combos para ON DELETE/ON UPDATE nas chaves
+    estrangeiras.
+-   Filtros numéricos para colunas REAL/INTEGER (sem CAST AS TEXT).
+-   Ordenação numérica para colunas REAL/INTEGER.
+-   Largura de colunas ajustável com o rato (folha de dados).
+-   Parser SQL → QBE para abrir consultas existentes em Vista Estrutura.
+-   Janela maximizada ao abrir; caixa «Adicionar Tabela» automática.
+-   `cargo test`: 16/16 a passar.

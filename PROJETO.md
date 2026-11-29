@@ -427,7 +427,7 @@ Antes de propor uma nova funcionalidade, confirmar primeiro a checklist
 e os ficheiros atuais envolvidos. Não reabrir decisões já fechadas sem
 uma razão técnica concreta ou pedido do utilizador.
 
-## 10. Estado atual --- 2026-11-25
+## 10. Estado atual --- 2026-11-29
 
 -   **Projeto:** AccesSQL, aplicação desktop Rust/egui para gestão local
     de bases SQLite.
