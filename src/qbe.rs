@@ -132,7 +132,7 @@ impl AccessApp {
         }
         let mut qbe = QueryDesign::default();
         qbe.next_alias_id = 1;
-        qbe.top_height = 200.0;
+        qbe.top_height = 0.0;
         qbe.modo_resultado = false;
         qbe.erro_popup = None;
         if let Some(ref nome) = nome_existente {
@@ -338,8 +338,8 @@ impl AccessApp {
                     grid_row: None,
                 })
                 .collect();
-            let col = qbe.tables.len() % 3;
-            let row = qbe.tables.len() / 3;
+            let col = qbe.tables.len() % 4;
+            let row = qbe.tables.len() / 4;
             let x = qbe.area_origin.x + 20.0 + col as f32 * 230.0;
             let y = qbe.area_origin.y + 20.0 + row as f32 * 260.0;
             let h = 40.0 + fields.len() as f32 * 22.0;
@@ -509,6 +509,7 @@ impl AccessApp {
 
         let available = ui.available_rect_before_wrap();
         qbe.area_origin = available.min;
+        if qbe.top_height <= 0.0 { qbe.top_height = available.height() * 0.5; }
         // Altura da área de tabelas (ajustável pelo splitter)
         let mut top_height = qbe.top_height.clamp(120.0, (available.height() - 100.0).max(120.0));
         let table_rect = Rect::from_min_size(available.min, Vec2::new(available.width(), top_height));
