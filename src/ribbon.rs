@@ -263,6 +263,14 @@ impl AccessApp {
     }
 
     pub(crate) fn ribbon_folha(&mut self, ui: &mut Ui) {
+        let is_qbe = self
+            .docs
+            .get(self.active)
+            .map_or(false, |d| d.kind == ObjKind::QueryDesign);
+        if is_qbe {
+            self.ribbon_qbe(ui);
+            return;
+        }
         self.grupo_vistas(ui);
         group(ui, "Campos e Colunas", |ui| {
             if big_btn(ui, Icon::Badge("+", C_GREEN), "Novo\nCampo", false).clicked() {
@@ -277,6 +285,57 @@ impl AccessApp {
                     self.campo_na_estrutura(2);
                 }
             });
+        });
+    }
+
+    pub(crate) fn ribbon_qbe(&mut self, ui: &mut Ui) {
+        let modo_resultado = self
+            .docs
+            .get(self.active)
+            .and_then(|d| d.qbe.as_ref())
+            .map_or(false, |q| q.modo_resultado);
+        group(ui, "Execução", |ui| {
+            if modo_resultado {
+                if big_btn(ui, Icon::Badge("D", C_BLUE), "Desenho", false).clicked() {
+                    if let Some(doc) = self.docs.get_mut(self.active) {
+                        if let Some(q) = doc.qbe.as_mut() {
+                            q.modo_resultado = false;
+                        }
+                        doc.data = Default::default();
+                        doc.info.clear();
+                    }
+                }
+            } else {
+                if big_btn(ui, Icon::Badge(">", C_GREEN), "Executar", false).clicked() {
+                    self.qbe_executar_pendente = true;
+                }
+            }
+            if big_btn(ui, Icon::Badge("P", C_BLUE), "Pré-visualizar\nSQL", false).clicked() {
+                self.qbe_gerar_sql(true);
+                if let Some(doc) = self.docs.get_mut(self.active) {
+                    if let Some(q) = doc.qbe.as_mut() {
+                        q.show_sql_preview = true;
+                    }
+                }
+            }
+            if big_btn(ui, Icon::Badge("G", C_GREEN), "Guardar\ncomo", false).clicked() {
+                self.qbe_guardar_pendente = true;
+            }
+        });
+        group(ui, "Tabelas", |ui| {
+            if big_btn(ui, Icon::Badge("+", C_GREEN), "Adicionar\nTabela", false).clicked() {
+                self.qbe_add_table_aberto = true;
+            }
+            if big_btn(ui, Icon::Badge("X", C_RED), "Limpar\nTudo", false).clicked() {
+                if let Some(doc) = self.docs.get_mut(self.active) {
+                    if let Some(q) = doc.qbe.as_mut() {
+                        q.tables.clear();
+                        q.joins.clear();
+                        q.grid.clear();
+                        q.sql_error.clear();
+                    }
+                }
+            }
         });
     }
 }

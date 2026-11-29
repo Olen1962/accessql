@@ -466,58 +466,6 @@ impl AccessApp {
     }
 
     pub(crate) fn qbe_view(&mut self, ui: &mut Ui, qbe: &mut QueryDesign) {
-        ui.horizontal(|ui| {
-            if qbe.modo_resultado {
-                if ui
-                    .add(egui::Button::new("✏ Desenho").min_size(Vec2::new(90.0, 24.0)))
-                    .clicked()
-                {
-                    // voltar ao design: limpar resultados
-                    qbe.modo_resultado = false;
-                    if let Some(doc) = self.docs.get_mut(self.active) {
-                        doc.data = Default::default();
-                        doc.info.clear();
-                    }
-                }
-            } else {
-                if ui
-                    .add(egui::Button::new("▶ Executar").min_size(Vec2::new(90.0, 24.0)))
-                    .clicked()
-                {
-                    self.qbe_executar_pendente = true;
-                }
-            }
-            if ui
-                .add(egui::Button::new("👁 Pré-visualizar SQL").min_size(Vec2::new(130.0, 24.0)))
-                .clicked()
-            {
-                self.qbe_gerar_sql(true);
-                qbe.show_sql_preview = true;
-            }
-            if ui
-                .add(egui::Button::new("💾 Guardar como").min_size(Vec2::new(120.0, 24.0)))
-                .clicked()
-            {
-                self.qbe_guardar_pendente = true;
-            }
-            ui.separator();
-            if ui
-                .add(egui::Button::new("➕ Adicionar Tabela").min_size(Vec2::new(130.0, 24.0)))
-                .clicked()
-            {
-                self.qbe_add_table_aberto = true;
-            }
-            if ui
-                .add(egui::Button::new("❌ Limpar Tudo").min_size(Vec2::new(100.0, 24.0)))
-                .clicked()
-            {
-                qbe.tables.clear();
-                qbe.joins.clear();
-                qbe.grid.clear();
-                qbe.sql_error.clear();
-            }
-        });
-
         if qbe.show_sql_preview && !qbe.sql_text.is_empty() {
             egui::ScrollArea::vertical()
                 .max_height(100.0)
@@ -529,15 +477,6 @@ impl AccessApp {
                             .interactive(false),
                     );
                 });
-            ui.separator();
-        }
-        if !qbe.sql_error.is_empty() {
-            ui.colored_label(Color32::from_rgb(0xB0, 0, 0x20), &qbe.sql_error);
-            ui.separator();
-        }
-        let info = self.docs.get(self.active).map(|d| (d.info.clone(), d.info_erro)).unwrap_or_default();
-        if !info.0.is_empty() {
-            ui.horizontal_wrapped(|ui| { ui.label(egui::RichText::new(&info.0).color(if info.1 { Color32::from_rgb(0xB0,0,0x20) } else { Color32::from_rgb(0x2B,0x5A,0x9E) })); });
             ui.separator();
         }
 
