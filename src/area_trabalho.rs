@@ -1,6 +1,7 @@
 use crate::{
     db::{Campo, Condicao, Op, TableData},
     desfazer::Acao,
+    destak::{DockZone, DockPreview},
     estado::*,
     icones::*,
     tema::*,
@@ -31,6 +32,11 @@ struct Teclas {
     desfazer: bool,
     refazer: bool,
     typed: String,
+}
+
+/// Rect do tab ancorado com o índice dado, se existir.
+fn r_rect(tab_rects: &[(usize, Rect)], i: usize) -> Option<Rect> {
+    tab_rects.iter().find_map(|(idx, r)| if *idx == i { Some(*r) } else { None })
 }
 
 impl AccessApp {
@@ -189,8 +195,10 @@ impl AccessApp {
                 }
                 self.active = self.active.min(ancorados.len() - 1);
 
-                let mut close: Option<usize> = None;
-                let mut switch: Option<usize> = None;
+                // Rects dos tabs ancorados, para cálculo de zona de drag-and-dock.
+                let mut tab_rects: Vec<(usize, Rect)> = Vec::new();
+                self.pend_close = None;
+                self.pend_switch = None;
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing = Vec2::new(1.0, 0.0);
                     ui.add_space(4.0);
@@ -198,8 +206,11 @@ impl AccessApp {
                         let d = &self.docs[i];
                         let sel = j == self.active;
                         let w = tw(ui, &d.name, 12.5) + if sel { 52.0 } else { 36.0 };
-                        let (rect, resp) =
-                            ui.allocate_exact_size(Vec2::new(w, 24.0), Sense::click());
+                        let (rect, resp) = ui.allocate_exact_size(
+                            Vec2::new(w, 24.0),
+                            Sense::click_and_drag(),
+                        );
+                        tab_rects.push((i, rect));
                         let top = Rounding {
                             nw: 3.0,
                             ne: 3.0,
@@ -292,23 +303,110 @@ impl AccessApp {
                                 Stroke::new(1.5_f32, col),
                             );
                             if cresp.clicked() {
-                                close = Some(i);
+                                self.pend_close = Some(i);
                                 continue;
                             }
                         }
                         if resp.clicked() {
-                            switch = Some(i);
+                            self.pend_switch = Some(i);
+                        }
+                        // Iniciar arrasto do tab.
+                        if resp.drag_started() {
+                            self.drag_doc = Some(i);
+                            self.drag_alvo = None;
+                            self.drag_zona = None;
+                        }
+                        // Terminar arrasto do tab.
+                        if resp.drag_stopped() {
+                            if let Some(doc_idx) = self.drag_doc.take() {
+                                if let Some((alvo, zona)) =
+                                    self.drag_alvo.zip(self.drag_zona).map(|(a, z)| (a, z))
+                                {
+                                    if alvo != doc_idx {
+                                        let zona = match zona {
+                                            0 => DockZone::Left,
+                                            1 => DockZone::Right,
+                                            2 => DockZone::Top,
+                                            3 => DockZone::Bottom,
+                                            _ => DockZone::Center,
+                                        };
+                                        self.unir_doc(doc_idx, alvo, zona);
+                                    }
+                                } else {
+                                    // Arrastou para fora de qualquer tab: destacar (flutuar).
+                                    self.destacar_doc(doc_idx);
+                                }
+                                self.drag_alvo = None;
+                                self.drag_zona = None;
+                            }
                         }
                     }
                 });
-                if let Some(i) = close {
+                // Durante o arrasto, calcular a zona de drop sobre o tab sob o ponteiro.
+                if self.drag_doc.is_some() {
+                    if let Some(hover) = ctx.input(|i| i.pointer.hover_pos()) {
+                        let mut melhor: Option<(usize, DockZone)> = None;
+                        for (i, r) in &tab_rects {
+                            if Some(*i) == self.drag_doc {
+                                continue;
+                            }
+                            let zona = self.calcular_zona_drop(hover, *r);
+                            if zona == DockZone::None {
+                                continue;
+                            }
+                            // Priorizar esquerda/direita sobre centro.
+                            let prio = match zona {
+                                DockZone::Left | DockZone::Right => 2,
+                                DockZone::Top | DockZone::Bottom => 1,
+                                _ => 0,
+                            };
+                            let substituir = match &melhor {
+                                None => true,
+                                Some((_, z)) => {
+                                    let p2 = match z {
+                                        DockZone::Left | DockZone::Right => 2,
+                                        DockZone::Top | DockZone::Bottom => 1,
+                                        _ => 0,
+                                    };
+                                    prio > p2
+                                }
+                            };
+                            if substituir || melhor.is_none() {
+                                melhor = Some((*i, zona));
+                            }
+                        }
+                        if let Some((alvo, zona)) = melhor {
+                            self.drag_alvo = Some(alvo);
+                            self.drag_zona = Some(match zona {
+                                DockZone::Left => 0,
+                                DockZone::Right => 1,
+                                DockZone::Top => 2,
+                                DockZone::Bottom => 3,
+                                DockZone::Center => 4,
+                                DockZone::None => 5,
+                            });
+                            // Desenhar indicador da zona de drop.
+                            if let Some(rect_alvo) = r_rect(&tab_rects, alvo) {
+                                let zona_rect = self.rect_zona(zona, rect_alvo);
+                                self.desenhar_indicador_dock(
+                                    ui,
+                                    &DockPreview { zone: zona, rect: zona_rect },
+                                );
+                            }
+                        } else {
+                            self.drag_alvo = None;
+                            self.drag_zona = None;
+                        }
+                    }
+                }
+                if let Some(i) = self.pend_close.take() {
                     self.docs.remove(i);
                     self.edit = None;
                     self.row_sel = false;
                     self.active = self.active.saturating_sub(1);
                     return;
                 }
-                if let Some(i) = switch {
+                if let Some(i) = self.pend_switch.take() {
                     self.edit = None;
                     self.row_sel = false;
                     self.active = i;

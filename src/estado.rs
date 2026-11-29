@@ -148,6 +148,11 @@ pub(crate) struct AccessApp {
     pub(crate) indices: Option<crate::indices::EstIndices>,
     pub(crate) relacoes: Option<crate::relacoes::EstRelacoes>,
     pub(crate) eliminar_obj: Option<crate::eliminar_obj::EliminarObj>,
+    pub(crate) drag_doc: Option<usize>,
+    pub(crate) drag_alvo: Option<usize>,
+    pub(crate) drag_zona: Option<u8>,
+    pub(crate) pend_close: Option<usize>,
+    pub(crate) pend_switch: Option<usize>,
 }
 
 impl AccessApp {
@@ -217,6 +222,11 @@ impl AccessApp {
             indices: None,
             relacoes: None,
             eliminar_obj: None,
+            drag_doc: None,
+            drag_alvo: None,
+            drag_zona: None,
+            pend_close: None,
+            pend_switch: None,
         };
         app.refresh_nav();
         app
