@@ -545,6 +545,7 @@ impl AccessApp {
         qbe.area_origin = available.min;
         if qbe.top_height <= 0.0 { qbe.top_height = available.height() * 0.5; }
         // Posicionar tabelas que ainda não têm posição (ex.: carregadas do parser).
+        let mut repositioned = false;
         for i in 0..qbe.tables.len() {
             if qbe.tables[i].rect.width() == 0.0 && qbe.tables[i].rect.height() == 0.0 {
                 let col = i % 7;
@@ -553,6 +554,18 @@ impl AccessApp {
                 let y = qbe.area_origin.y + 20.0 + row as f32 * 260.0;
                 let h = 40.0 + qbe.tables[i].fields.len() as f32 * 22.0;
                 qbe.tables[i].rect = Rect::from_min_size(Pos2::new(x, y), Vec2::new(200.0, h));
+                repositioned = true;
+            }
+        }
+        // Ajustar a altura do painel de tabelas para caber as tabelas carregadas.
+        if repositioned {
+            let max_bottom = qbe
+                .tables
+                .iter()
+                .map(|t| t.rect.max.y - qbe.area_origin.y)
+                .fold(0.0f32, f32::max);
+            if max_bottom > 0.0 {
+                qbe.top_height = (max_bottom + 30.0).max(120.0);
             }
         }
         // Altura da área de tabelas (ajustável pelo splitter)
