@@ -58,6 +58,7 @@ pub(crate) struct Doc {
     pub(crate) window: DocWindow,
 }
 
+#[allow(dead_code)]
 impl Doc {
     pub(crate) fn por_guardar(&self) -> bool {
         match self.kind {
@@ -218,6 +219,7 @@ impl AccessApp {
         app
     }
 
+    #[allow(dead_code)]
     pub(crate) fn abrir_doc_flutuante(&mut self) {
         if let Some(doc) = self.docs.get(self.active).cloned() {
             let mut d = doc;
@@ -226,6 +228,7 @@ impl AccessApp {
         }
     }
 
+    #[allow(dead_code)]
     pub(crate) fn reintegrar_doc(&mut self) {
         if let Some(doc) = self.docs.get(self.active).cloned() {
             let mut d = doc;
@@ -235,12 +238,15 @@ impl AccessApp {
         }
     }
 
+    #[allow(dead_code)]
     pub(crate) fn doc_flutuante(&self) -> bool {
         self.docs.get(self.active).map_or(false, |d| d.flutuante())
     }
+    #[allow(dead_code)]
     pub(crate) fn doc_minimizado(&self) -> bool {
         self.docs.get(self.active).map_or(false, |d| d.minimizado())
     }
+    #[allow(dead_code)]
     pub(crate) fn doc_flutuante_ativa(&self) -> bool {
         self.docs
             .get(self.active)

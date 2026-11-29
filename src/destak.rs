@@ -1,5 +1,7 @@
+#![allow(dead_code)]
+
 use crate::estado::*;
-use eframe::egui::{self, Align2, Color32, Pos2, Rect, Sense, Stroke, Ui, Vec2};
+use eframe::egui::{Color32, Pos2, Rect, Stroke, Ui};
 
 #[derive(Clone, Copy, PartialEq, Debug, Default)]
 pub(crate) enum DockZone {
@@ -101,7 +103,7 @@ impl AccessApp {
         p.rect_stroke(
             preview.rect,
             0.0,
-            Stroke::new(2.0, Color32::from_rgb(0x2B, 0x5A, 0x9E)),
+            Stroke::new(2.0_f32, Color32::from_rgb(0x2B, 0x5A, 0x9E)),
         );
     }
     pub(crate) fn unir_doc(&mut self, flutuante: usize, alvo: usize, zona: DockZone) {

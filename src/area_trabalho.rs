@@ -53,7 +53,7 @@ impl AccessApp {
                 continue;
             }
             let d = &self.docs[i];
-            let mut titulo = format!(
+            let titulo = format!(
                 "{} - {}",
                 d.name,
                 if self.db_path.is_empty() {
@@ -62,7 +62,7 @@ impl AccessApp {
                     &self.db_path
                 }
             );
-            let mut rect = if d.window.maximizada {
+            let rect = if d.window.maximizada {
                 ctx.available_rect()
             } else {
                 d.window.rect.unwrap_or_else(|| {
@@ -123,7 +123,7 @@ impl AccessApp {
                         ObjKind::Sql => self.sql_view(ui),
                         ObjKind::Design => self.estrutura_view(ui),
                         ObjKind::QueryDesign => {
-                            let mut qbe = std::mem::take(&mut self.docs[i].qbe);
+                            let qbe = std::mem::take(&mut self.docs[i].qbe);
                             if let Some(mut q) = qbe {
                                 self.qbe_view(ui, &mut q);
                                 self.docs[i].qbe = Some(q);
@@ -286,7 +286,7 @@ impl AccessApp {
                     ObjKind::Sql => self.sql_view(ui),
                     ObjKind::Design => self.estrutura_view(ui),
                     ObjKind::QueryDesign => {
-                        let mut qbe = std::mem::take(&mut self.docs[self.active].qbe);
+                        let qbe = std::mem::take(&mut self.docs[self.active].qbe);
                         if let Some(mut q) = qbe {
                             self.qbe_view(ui, &mut q);
                             self.docs[self.active].qbe = Some(q);
@@ -297,7 +297,7 @@ impl AccessApp {
     }
 
     // ───────────── datasheet ─────────────
-    pub(crate) fn datasheet(&mut self, ui: &mut Ui, name: &str, index: usize) {
+    pub(crate) fn datasheet(&mut self, ui: &mut Ui, _name: &str, index: usize) {
         let mut data = std::mem::take(&mut self.docs[index].data);
         let tabela = self.docs[index].name.clone();
         let ordem_col: Option<(usize, bool)> = self.docs[index]
@@ -1316,6 +1316,7 @@ impl AccessApp {
         }
     }
 
+    #[allow(dead_code)]
     pub(crate) fn recarregar_doc(&mut self) {
         self.refresh_nav();
         let Some(doc) = self.docs.get(self.active) else {
@@ -1416,7 +1417,7 @@ impl AccessApp {
     }
 
     // Placeholder para janelas flutuantes (pode copiar lógica de datasheet se precisar)
-    pub(crate) fn datasheet_float(&mut self, ui: &mut Ui, name: &str, data: &mut TableData) {
+    pub(crate) fn datasheet_float(&mut self, ui: &mut Ui, name: &str, _data: &mut TableData) {
         ui.label(format!(
             "Janela flutuante: {} (datasheet_float não implementado totalmente)",
             name

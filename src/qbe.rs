@@ -1,7 +1,7 @@
 //! Construtor Visual de Consultas (Query By Example - QBE).
 use crate::{
     db::Database,
-    estado::{AccessApp, Doc, DocWindow, ObjKind},
+    estado::{AccessApp, ObjKind},
     tema::*,
 };
 use eframe::egui::{self, Align2, Color32, FontId, Id, Pos2, Rect, Sense, Stroke, Ui, Vec2};
@@ -14,12 +14,14 @@ pub(crate) struct QbeTable {
     pub alias: String,
     pub rect: Rect,
     pub fields: Vec<QbeField>,
+    #[allow(dead_code)]
     pub expanded: bool,
 }
 #[derive(Clone, Debug)]
 pub(crate) struct QbeField {
     pub name: String,
     pub tipo: String,
+    #[allow(dead_code)]
     pub table_alias: String,
     pub grid_row: Option<usize>,
 }
@@ -59,6 +61,7 @@ pub(crate) enum SortOrder {
     Desc,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[allow(dead_code)]
 pub(crate) enum GroupBy {
     #[default]
     None,
@@ -100,6 +103,7 @@ pub(crate) struct QueryDesign {
 }
 
 #[derive(Clone, Debug)]
+#[allow(dead_code)]
 pub(crate) enum DragState {
     MoveTable(usize, Vec2),
     ConnectField {
@@ -110,6 +114,7 @@ pub(crate) enum DragState {
     },
 }
 impl DragState {
+    #[allow(dead_code)]
     fn as_connect(&self) -> Option<(Pos2, Pos2)> {
         match self {
             DragState::ConnectField {
@@ -357,7 +362,7 @@ impl AccessApp {
                 let aliases_existentes: Vec<(String, String)> = qbe.tables.iter().map(|t| (t.name.clone(), t.alias.clone())).collect();
                 for r in rels {
                     // relação entre a nova tabela e uma já presente
-                    let (t1, a1, t2, a2, campo_origem, campo_destino) = if r.tabela.eq_ignore_ascii_case(table_name) {
+                    let (_t1, a1, _t2, a2, campo_origem, campo_destino) = if r.tabela.eq_ignore_ascii_case(table_name) {
                         // nova é origem
                         let Some((_, a_dest)) = aliases_existentes.iter().find(|(n, _)| n.eq_ignore_ascii_case(&r.ref_tabela)) else { continue; };
                         (table_name.to_string(), new_alias.clone(), r.ref_tabela.clone(), a_dest.clone(), r.colunas.split(',').next().unwrap_or("").trim().to_string(), r.ref_colunas.split(',').next().unwrap_or("").trim().to_string())
@@ -626,7 +631,7 @@ impl AccessApp {
         ui.output_mut(|o| { if splitter_resp.hovered() || splitter_resp.dragged() { o.cursor_icon = egui::CursorIcon::ResizeVertical; } });
         // Grelha de campos no espaço restante (painel inferior)
         let grid_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height + 6.0), Vec2::new(available.width(), (available.height() - top_height - 10.0).max(100.0)));
-        let mut child_ui = ui.child_ui(grid_rect, egui::Layout::top_down(egui::Align::LEFT), None);
+        let mut child_ui = ui.new_child(egui::UiBuilder::new().max_rect(grid_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         child_ui.label(egui::RichText::new("Campos da consulta:").strong().size(15.0));
         egui::ScrollArea::both().auto_shrink([false, false]).show(&mut child_ui, |ui| {
             let field_options: Vec<String> = qbe.tables.iter().flat_map(|t| t.fields.iter().map(|f| format!("{}.{}", t.alias, f.name))).collect();
