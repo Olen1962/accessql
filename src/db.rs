@@ -1549,9 +1549,32 @@ impl Database {
             sql.push_str(&conds.join(" AND "));
         }
         if let Some((col, asc)) = ordem {
+            // COLLATE NOCASE só para texto; para números, ordenar numericamente
+            let tipo = self
+                .conn
+                .prepare(&format!("PRAGMA table_info({})", quote(name)))
+                .ok()
+                .and_then(|mut st| {
+                    st.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(2)?)))
+                        .ok()
+                        .and_then(|rows| rows.filter_map(|r| r.ok()).find(|(n, _)| n == col).map(|(_, t)| t))
+                })
+                .unwrap_or_default();
+            let collate = if tipo.to_uppercase().contains("INT")
+                || tipo.to_uppercase().contains("REAL")
+                || tipo.to_uppercase().contains("NUM")
+                || tipo.to_uppercase().contains("FLOAT")
+                || tipo.to_uppercase().contains("DOUBLE")
+                || tipo.to_uppercase().contains("DEC")
+            {
+                String::new()
+            } else {
+                " COLLATE NOCASE".to_string()
+            };
             sql.push_str(&format!(
-                " ORDER BY {} COLLATE NOCASE {}",
+                " ORDER BY {}{} {}",
                 quote(col),
+                collate,
                 if asc { "ASC" } else { "DESC" }
             ));
         }
