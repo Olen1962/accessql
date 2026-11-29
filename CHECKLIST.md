@@ -104,7 +104,7 @@ Atualizada em 2026-11-25.
         gravação é automática)
     -   [x] Botão de ajuda «?» removido (botões sem função real não
         ficam)
--   **Janelas destacáveis (drag-and-dock)**
+-   **Janelas destacáveis (drag-and-drop)**
     -   [x] Botão ↗ nos separadores ancorados para destacar o documento
     -   [x] Botão ⌂ na barra de título das janelas flutuantes para ancorar
     -   [x] Arrastar um separador sobre outro reposiciona com indicador

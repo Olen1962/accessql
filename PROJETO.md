@@ -442,12 +442,12 @@ uma razão técnica concreta ou pedido do utilizador.
     com cálculo de zona de dock e `unir_doc`). Agora integrada na
     interface: botão ↗ nos separadores ancorados para destacar o
     documento, botão ⌂ na barra de título das janelas flutuantes para
-    ancorar, e drag-and-dock nos separadores para reposicionar (com
+    ancorar, e drag-and-drop nos separadores para reposicionar (com
     indicador visual de zona: esquerda, direita, cima, baixo, centro).
     Arrastar para fora de qualquer tab destaca o documento.
 -   **Validação conhecida:** `cargo check --locked` sem avisos;
     `cargo test --locked` com 19/19 testes.
--   **Nesta atualização:** janelas destacáveis com drag-and-dock nos
+-   **Nesta atualização:** janelas destacáveis com drag-and-drop nos
     separadores ancorados. Commit `b32d027` na branch `imagem-analise`,
     push para o remoto efetuado.
 -   **Fonte de verdade para o trabalho seguinte:** `CHECKLIST.md` para
@@ -480,7 +480,7 @@ evitando manter o mesmo histórico nos dois documentos.
 -   **2026-11-29:** janelas destacáveis integradas na interface: botão
     ↗ nos separadores ancorados para destacar o documento, botão ⌂ na
     barra de título das janelas flutuantes para ancorar, e
-    drag-and-dock nos separadores para reposicionar com indicador
+    drag-and-drop nos separadores para reposicionar com indicador
     visual de zona (esquerda/direita/cima/baixo/centro). Arrastar para
     fora de qualquer tab destaca o documento. `cargo check` sem avisos;
     `cargo test` 19/19. Commit `b32d027` na branch `imagem-analise`,

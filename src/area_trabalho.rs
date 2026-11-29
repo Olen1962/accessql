@@ -195,7 +195,7 @@ impl AccessApp {
                 }
                 self.active = self.active.min(ancorados.len() - 1);
 
-                // Rects dos tabs ancorados, para cálculo de zona de drag-and-dock.
+                // Rects dos tabs ancorados, para cálculo de zona de drag-and-drop.
                 let mut tab_rects: Vec<(usize, Rect)> = Vec::new();
                 self.pend_close = None;
                 self.pend_switch = None;
