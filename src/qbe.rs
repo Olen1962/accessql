@@ -175,9 +175,10 @@ impl AccessApp {
                 }
             }
         }
+        self.msg = format!("active={} docs={} {}", idx, self.docs.len(), self.docs.get(idx).map(|d| d.qbe.is_some()).unwrap_or(false));
         let sql_res = match self.docs.get(idx).and_then(|d| d.qbe.as_ref()) {
             Some(qbe) => build_sql_from_qbe(qbe),
-            None => { self.msg = "Sem documento QBE".into(); return; }
+            None => { return; }
         };
         match sql_res {
             Ok(sql) => {
@@ -216,8 +217,9 @@ impl AccessApp {
 
     pub(crate) fn qbe_guardar_como_view(&mut self) {
         self.qbe_gerar_sql(true);
-        let Some(doc) = self.docs.get(self.active) else { self.msg = "Sem doc".into(); return; };
-        let Some(qbe) = &doc.qbe else { self.msg = "Sem qbe".into(); return; };
+        self.msg = format!("active={} docs={} qbe={}", self.active, self.docs.len(), self.docs.get(self.active).map(|d| d.qbe.is_some()).unwrap_or(false));
+        let Some(doc) = self.docs.get(self.active) else { return; };
+        let Some(qbe) = &doc.qbe else { return; };
         if qbe.sql_text.is_empty() || !qbe.sql_error.is_empty() { self.msg = format!("SQL vazio ou erro: {}", qbe.sql_error); return; }
         let sql = qbe.sql_text.clone();
         let nome = doc.vista.clone().unwrap_or_else(|| doc.name.clone());
@@ -424,7 +426,7 @@ impl AccessApp {
                 .add(egui::Button::new("▶ Executar").min_size(Vec2::new(90.0, 24.0)))
                 .clicked()
             {
-                self.qbe_gerar_sql(false);
+                self.qbe_executar_pendente = true;
             }
             if ui
                 .add(egui::Button::new("👁 Pré-visualizar SQL").min_size(Vec2::new(130.0, 24.0)))
@@ -437,7 +439,7 @@ impl AccessApp {
                 .add(egui::Button::new("💾 Guardar como Consulta").min_size(Vec2::new(150.0, 24.0)))
                 .clicked()
             {
-                self.qbe_guardar_como_view();
+                self.qbe_guardar_pendente = true;
             }
             ui.separator();
             if ui

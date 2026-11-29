@@ -1,4 +1,4 @@
-use crate::estado::{a_escrever, AccessApp};
+use crate::estado::{a_escrever, AccessApp, ObjKind};
 use eframe::egui;
 
 impl eframe::App for AccessApp {
@@ -96,6 +96,7 @@ impl eframe::App for AccessApp {
             self.pedir_eliminar_nav();
         }
 
+        if self.maximizado_inicial { ctx.send_viewport_cmd(egui::ViewportCommand::Maximized(true)); self.maximizado_inicial = false; }
         if self.qbe_add_table_aberto {
             self.qbe_dialogo_adicionar_tabela_inline(ctx);
         }
@@ -124,6 +125,15 @@ impl eframe::App for AccessApp {
             self.dialogo_indices(ctx);
             self.dialogo_relacoes(ctx);
             self.dialogo_eliminar_obj(ctx);
+        }
+        // Processar acções pendentes do QBE
+        if self.qbe_executar_pendente {
+            self.qbe_executar_pendente = false;
+            if self.docs.get(self.active).map_or(false, |d| d.kind == ObjKind::QueryDesign) { self.qbe_gerar_sql(false); }
+        }
+        if self.qbe_guardar_pendente {
+            self.qbe_guardar_pendente = false;
+            if self.docs.get(self.active).map_or(false, |d| d.kind == ObjKind::QueryDesign) { self.qbe_guardar_como_view(); }
         }
         ctx.output_mut(|o| o.ime = None);
     }
