@@ -504,6 +504,8 @@ impl AccessApp {
         let mut hit: Option<(usize, usize, bool)> = None;
         let mut gutter_hit: Option<usize> = None;
         let mut header_hit: Option<(usize, bool, Pos2)> = None;
+        let mut resize_result: Option<(usize, f32)> = None;
+        let col_widths: Vec<f32> = data.cols.iter().map(|c| c.1).collect();
         {
             let cols = &data.cols;
             let rows = &data.rows;
@@ -628,7 +630,7 @@ impl AccessApp {
                             );
                         }
                     }
-                    let mut fin: Option<(usize, usize, String, bool, bool)> = None;
+        let mut fin: Option<(usize, usize, String, bool, bool)> = None;
                     if let Some(ed) = self.edit.as_mut() {
                         if ed.row <= nrows && ed.col < ncols {
                             let ex = o.x + sw + cols.iter().take(ed.col).map(|c| c.1).sum::<f32>();
@@ -758,6 +760,19 @@ impl AccessApp {
                         down_arrow(&p, Pos2::new(x + w - 11.0, ty + hh / 2.0), rgb(0x6A6A6A));
                         x += w;
                         p.line_segment([Pos2::new(x, ty), Pos2::new(x, ty + hh)], line);
+                    }
+                    // Resize handles (bordas direitas das colunas)
+                    let mut rx = o.x + sw;
+                    for (hi, w) in col_widths.iter().enumerate() {
+                        let handle = Rect::from_min_size(Pos2::new(rx + *w - 4.0, ty), Vec2::new(8.0, hh));
+                        let resp = ui.interact(handle, egui::Id::new(("resize_col", hi)), Sense::drag());
+                        if resp.dragged() {
+                            resize_result = Some((hi, resp.drag_delta().x));
+                        }
+                        if resp.hovered() || resp.dragged() {
+                            ui.output_mut(|o| o.cursor_icon = egui::CursorIcon::ResizeHorizontal);
+                        }
+                        rx += *w;
                     }
                     if editable {
                         p.text(
@@ -892,6 +907,11 @@ impl AccessApp {
             self.fechar_passo();
         }
         let total = data.rows.len();
+        if let Some((hi, delta)) = resize_result {
+            if hi < data.cols.len() {
+                data.cols[hi].1 = (data.cols[hi].1 + delta).max(40.0);
+            }
+        }
         self.docs[index].data = data;
         if let Some((ci, abrir, pos)) = header_hit {
             self.sel.1 = ci;
