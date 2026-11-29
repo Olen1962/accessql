@@ -540,21 +540,19 @@ impl AccessApp {
         let grid_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height + 4.0), Vec2::new(available.width(), (available.height() - top_height - 4.0).max(100.0)));
         let mut child_ui = ui.child_ui(grid_rect, egui::Layout::top_down(egui::Align::LEFT), None);
         child_ui.label(egui::RichText::new("Campos da consulta:").strong().size(13.0));
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(&mut child_ui, |ui| {
+        egui::ScrollArea::both().auto_shrink([false, false]).show(&mut child_ui, |ui| {
             let field_options: Vec<String> = qbe.tables.iter().flat_map(|t| t.fields.iter().map(|f| format!("{}.{}", t.alias, f.name))).collect();
-            let mut to_remove: Option<usize> = None;
-            for ri in 0..qbe.grid.len() {
-                egui::Frame::group(ui.style()).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
+            egui::Grid::new("qbe_grid")
+                .striped(true)
+                .spacing([6.0, 4.0])
+                .show(ui, |ui| {
+                    // Header: nome do campo
+                    for ri in 0..qbe.grid.len() {
                         ui.label(egui::RichText::new(format!("Campo {}", ri + 1)).strong().size(12.0));
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.small_button("✕").clicked() { to_remove = Some(ri); }
-                        });
-                    });
-                    ui.separator();
-                    ui.horizontal(|ui| {
-                        ui.label("Campo:");
+                    }
+                    ui.end_row();
+                    // Linha: Campo (combo)
+                    for ri in 0..qbe.grid.len() {
                         egui::ComboBox::from_id_salt(("qbe_field_sel", ri))
                             .selected_text(if qbe.grid[ri].field.contains('.') { qbe.grid[ri].field.clone() } else { format!("{}.{}", qbe.grid[ri].table, qbe.grid[ri].field) })
                             .show_ui(ui, |ui| {
@@ -564,42 +562,58 @@ impl AccessApp {
                                     }
                                 }
                             });
-                    });
-                    ui.horizontal(|ui| { ui.label("Tabela:"); ui.label(&qbe.grid[ri].table); });
-                    ui.horizontal(|ui| { ui.label("Alias:"); ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].alias).desired_width(f32::INFINITY)); });
-                    ui.horizontal(|ui| {
-                        ui.label("Ordenar:");
+                    }
+                    ui.end_row();
+                    // Linha: Tabela
+                    for ri in 0..qbe.grid.len() { ui.label(&qbe.grid[ri].table); }
+                    ui.end_row();
+                    // Linha: Alias
+                    for ri in 0..qbe.grid.len() { ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].alias).desired_width(100.0)); }
+                    ui.end_row();
+                    // Linha: Ordenar
+                    for ri in 0..qbe.grid.len() {
                         egui::ComboBox::from_id_salt(("qbe_sort", ri))
-                            .selected_text(match qbe.grid[ri].sort { SortOrder::Asc => "Ascendente", SortOrder::Desc => "Descendente", _ => "(não)" })
+                            .selected_text(match qbe.grid[ri].sort { SortOrder::Asc => "Asc", SortOrder::Desc => "Desc", _ => "-" })
                             .show_ui(ui, |ui| {
-                                ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::None, "(não)");
-                                ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Asc, "Ascendente");
-                                ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Desc, "Descendente");
+                                ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::None, "-");
+                                ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Asc, "Asc");
+                                ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Desc, "Desc");
                             });
-                        ui.checkbox(&mut qbe.grid[ri].show, "Mostrar");
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label("Agrupar:");
+                    }
+                    ui.end_row();
+                    // Linha: Mostrar
+                    for ri in 0..qbe.grid.len() { ui.checkbox(&mut qbe.grid[ri].show, ""); }
+                    ui.end_row();
+                    // Linha: Agrupar
+                    for ri in 0..qbe.grid.len() {
                         egui::ComboBox::from_id_salt(("qbe_group", ri))
-                            .selected_text(match qbe.grid[ri].group_by { GroupBy::GroupBy => "Agrupar", GroupBy::Sum => "Soma", GroupBy::Avg => "Média", GroupBy::Min => "Mín", GroupBy::Max => "Máx", GroupBy::Count => "Contar", GroupBy::First => "Primeiro", GroupBy::Last => "Último", GroupBy::Where => "Onde", _ => "(não)" })
+                            .selected_text(match qbe.grid[ri].group_by { GroupBy::GroupBy => "Agrupar", GroupBy::Sum => "Soma", GroupBy::Avg => "Média", GroupBy::Min => "Mín", GroupBy::Max => "Máx", GroupBy::Count => "Contar", GroupBy::Where => "Onde", _ => "-" })
                             .show_ui(ui, |ui| {
                                 for (v, l) in [(GroupBy::GroupBy, "Agrupar"), (GroupBy::Sum, "Soma"), (GroupBy::Avg, "Média"), (GroupBy::Min, "Mín"), (GroupBy::Max, "Máx"), (GroupBy::Count, "Contar"), (GroupBy::Where, "Onde")] { ui.selectable_value(&mut qbe.grid[ri].group_by, v, l); }
-                                ui.selectable_value(&mut qbe.grid[ri].group_by, GroupBy::None, "(não)");
+                                ui.selectable_value(&mut qbe.grid[ri].group_by, GroupBy::None, "-");
                             });
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label("Critério:");
-                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].criteria).desired_width(f32::INFINITY)).on_hover_text("Ex: >10, \"Lisboa\", Between 1 And 10, Is Null, Like \"A%\"");
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label("Ou...:");
-                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].or_text).desired_width(f32::INFINITY)).on_hover_text("Critérios alternativos separados por ;");
-                    });
+                    }
+                    ui.end_row();
+                    // Linha: Critério
+                    for ri in 0..qbe.grid.len() {
+                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].criteria).desired_width(120.0)).on_hover_text("Ex: >10, \"Lisboa\", Between 1 And 10, Is Null, Like \"A%\"");
+                    }
+                    ui.end_row();
+                    // Linha: Ou...
+                    for ri in 0..qbe.grid.len() {
+                        ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].or_text).desired_width(120.0)).on_hover_text("Critérios alternativos separados por ;");
+                    }
+                    ui.end_row();
+                    // Linha: eliminar
+                    let mut to_remove: Option<usize> = None;
+                    for ri in 0..qbe.grid.len() {
+                        if ui.small_button("✕").clicked() { to_remove = Some(ri); }
+                    }
+                    ui.end_row();
+                    if let Some(i) = to_remove { qbe.grid.remove(i); }
                 });
-                ui.add_space(4.0);
-            }
-            if let Some(i) = to_remove { qbe.grid.remove(i); }
         });
+
     }
 }
 
