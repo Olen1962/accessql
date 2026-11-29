@@ -142,19 +142,27 @@ impl AccessApp {
         qbe.erro_popup = None;
         if let Some(ref nome) = nome_existente {
             if let Some(db) = &self.db {
-                if let Ok(sql) = db.view_sql(nome) {
-                    qbe.sql_text = sql.clone();
-                    match crate::sql_parser::parse_sql_to_qbe(&sql, db) {
-                        Ok(parsed) => {
-                            qbe.tables = parsed.tables;
-                            qbe.joins = parsed.joins;
-                            qbe.grid = parsed.grid;
-                            qbe.next_alias_id = parsed.next_alias_id;
-                            for r in &mut qbe.grid { if r.or_text.is_empty() && !r.or.is_empty() { r.or_text = r.or.join("; "); } }
+                match db.view_sql(nome) {
+                    Ok(sql) => {
+                        qbe.sql_text = sql.clone();
+                        match crate::sql_parser::parse_sql_to_qbe(&sql, db) {
+                            Ok(parsed) => {
+                                qbe.tables = parsed.tables;
+                                qbe.joins = parsed.joins;
+                                qbe.grid = parsed.grid;
+                                qbe.next_alias_id = parsed.next_alias_id;
+                                for r in &mut qbe.grid { if r.or_text.is_empty() && !r.or.is_empty() { r.or_text = r.or.join("; "); } }
+                                if qbe.tables.is_empty() {
+                                    qbe.sql_error = "A consulta não contém tabelas reconhecíveis.".into();
+                                }
+                            }
+                            Err(e) => {
+                                qbe.sql_error = e;
+                            }
                         }
-                        Err(e) => {
-                            qbe.sql_error = e;
-                        }
+                    }
+                    Err(e) => {
+                        qbe.sql_error = format!("Não foi possível ler a consulta «{}»: {}", nome, e);
                     }
                 }
             }
@@ -238,8 +246,17 @@ impl AccessApp {
         let Some(qbe) = &doc.qbe else { return; };
         if qbe.sql_text.is_empty() || !qbe.sql_error.is_empty() { self.msg = format!("SQL vazio ou erro: {}", qbe.sql_error); return; }
         let sql = qbe.sql_text.clone();
-        let nome = doc.vista.clone().unwrap_or_else(|| doc.name.clone());
+        let vista = doc.vista.clone();
+        let nome = vista.clone().unwrap_or_else(|| doc.name.clone());
         if let Some(d) = self.docs.get_mut(self.active) { d.sql = sql; }
+        // Se já existe uma vista associada, grava diretamente (substitui) em vez
+        // de pedir um nome novo e falhar com «objeto existente».
+        if vista.is_some() {
+            if self.gravar_vista(&nome, true) {
+                self.msg = format!("Consulta «{}» atualizada", nome);
+            }
+            return;
+        }
         self.pedir_nome = Some(nome);
         self.msg = format!("pedir_nome={:?}", self.pedir_nome);
     }

@@ -150,7 +150,7 @@ impl AccessApp {
         }
     }
 
-    fn gravar_vista(&mut self, nome: &str, substituir: bool) -> bool {
+    pub(crate) fn gravar_vista(&mut self, nome: &str, substituir: bool) -> bool {
         let sql = self.docs[self.active].sql.clone();
         let r = match self.db.as_ref() {
             Some(db) => db.guardar_vista(nome, &sql, substituir),
