@@ -143,6 +143,27 @@ impl AccessApp {
         }
     }
 
+    /// Abre a pasta da base de dados no gestor de ficheiros do sistema.
+    pub(crate) fn abrir_pasta_bd(&mut self) {
+        let Some(path) = self.db_file.clone() else {
+            self.msg = "Nenhuma base de dados aberta".into();
+            return;
+        };
+        let pasta = path.parent().unwrap_or_else(|| std::path::Path::new("."));
+        let mut tentou = false;
+        for cmd in ["xdg-open", "pcmanfm", "thunar", "nautilus", "dolphin", "caja"] {
+            if std::process::Command::new(cmd).arg(pasta).spawn().is_ok() {
+                tentou = true;
+                break;
+            }
+        }
+        if tentou {
+            self.msg = format!("A abrir a pasta: {}", pasta.display());
+        } else {
+            self.msg = format!("Não foi possível abrir a pasta: {}", pasta.display());
+        }
+    }
+
     pub(crate) fn fechar_bd(&mut self) {
         if self.db.is_none() {
             self.msg = "Nenhuma base de dados aberta".into();

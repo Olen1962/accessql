@@ -99,6 +99,15 @@ impl AccessApp {
                     Stroke::new(1.0_f32, RIBBON_LINE),
                 );
                 ui.add_space(4.0);
+                let rotulo = if self.mostrar_linhas {
+                    "Linhas da grelha: Ligado"
+                } else {
+                    "Linhas da grelha: Desligado"
+                };
+                if Self::bs_item(ui, rotulo, false).clicked() {
+                    self.mostrar_linhas = !self.mostrar_linhas;
+                }
+                ui.add_space(4.0);
                 if Self::bs_item(ui, "Sair", false).clicked() {
                     self.bs_action(ctx, "Sair");
                 }
@@ -151,6 +160,10 @@ impl AccessApp {
                                         ui.end_row();
                                     }
                                 });
+                                ui.add_space(8.0);
+                                if ui.button("Abrir pasta da base de dados").clicked() {
+                                    self.abrir_pasta_bd();
+                                }
                             });
                         });
                     }

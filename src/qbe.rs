@@ -1,7 +1,7 @@
 //! Construtor Visual de Consultas (Query By Example - QBE).
 use crate::{
     db::Database,
-    estado::{AccessApp, Doc, DocWindow, ObjKind},
+    estado::{AccessApp, ObjKind},
     tema::*,
 };
 use eframe::egui::{self, Align2, Color32, FontId, Id, Pos2, Rect, Sense, Stroke, Ui, Vec2};
@@ -14,12 +14,14 @@ pub(crate) struct QbeTable {
     pub alias: String,
     pub rect: Rect,
     pub fields: Vec<QbeField>,
+    #[allow(dead_code)]
     pub expanded: bool,
 }
 #[derive(Clone, Debug)]
 pub(crate) struct QbeField {
     pub name: String,
     pub tipo: String,
+    #[allow(dead_code)]
     pub table_alias: String,
     pub grid_row: Option<usize>,
 }
@@ -59,6 +61,7 @@ pub(crate) enum SortOrder {
     Desc,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
+#[allow(dead_code)]
 pub(crate) enum GroupBy {
     #[default]
     None,
@@ -100,6 +103,7 @@ pub(crate) struct QueryDesign {
 }
 
 #[derive(Clone, Debug)]
+#[allow(dead_code)]
 pub(crate) enum DragState {
     MoveTable(usize, Vec2),
     ConnectField {
@@ -110,6 +114,7 @@ pub(crate) enum DragState {
     },
 }
 impl DragState {
+    #[allow(dead_code)]
     fn as_connect(&self) -> Option<(Pos2, Pos2)> {
         match self {
             DragState::ConnectField {
@@ -130,6 +135,19 @@ impl AccessApp {
             self.msg = "Abra ou crie uma base de dados primeiro".into();
             return;
         }
+        // Reutilizar um separador QBE já aberto para a mesma consulta, em vez de
+        // criar sempre um novo (evita duplicados).
+        if let Some(ref nome) = nome_existente {
+            if let Some(i) = self
+                .docs
+                .iter()
+                .position(|d| d.kind == ObjKind::QueryDesign && d.vista.as_deref() == Some(nome))
+            {
+                self.active = i;
+                self.tab = 4;
+                return;
+            }
+        }
         let mut qbe = QueryDesign::default();
         qbe.next_alias_id = 1;
         qbe.top_height = 0.0;
@@ -137,19 +155,27 @@ impl AccessApp {
         qbe.erro_popup = None;
         if let Some(ref nome) = nome_existente {
             if let Some(db) = &self.db {
-                if let Ok(sql) = db.view_sql(nome) {
-                    qbe.sql_text = sql.clone();
-                    match crate::sql_parser::parse_sql_to_qbe(&sql, db) {
-                        Ok(parsed) => {
-                            qbe.tables = parsed.tables;
-                            qbe.joins = parsed.joins;
-                            qbe.grid = parsed.grid;
-                            qbe.next_alias_id = parsed.next_alias_id;
-                            for r in &mut qbe.grid { if r.or_text.is_empty() && !r.or.is_empty() { r.or_text = r.or.join("; "); } }
+                match db.view_sql(nome) {
+                    Ok(sql) => {
+                        qbe.sql_text = sql.clone();
+                        match crate::sql_parser::parse_sql_to_qbe(&sql, db) {
+                            Ok(parsed) => {
+                                qbe.tables = parsed.tables;
+                                qbe.joins = parsed.joins;
+                                qbe.grid = parsed.grid;
+                                qbe.next_alias_id = parsed.next_alias_id;
+                                for r in &mut qbe.grid { if r.or_text.is_empty() && !r.or.is_empty() { r.or_text = r.or.join("; "); } }
+                                if qbe.tables.is_empty() {
+                                    qbe.sql_error = "A consulta não contém tabelas reconhecíveis.".into();
+                                }
+                            }
+                            Err(e) => {
+                                qbe.sql_error = e;
+                            }
                         }
-                        Err(e) => {
-                            qbe.sql_error = e;
-                        }
+                    }
+                    Err(e) => {
+                        qbe.sql_error = format!("Não foi possível ler a consulta «{}»: {}", nome, e);
                     }
                 }
             }
@@ -160,6 +186,7 @@ impl AccessApp {
         let nome = format!("Consulta{}", self.n_consulta);
         let era_nova = nome_existente.is_none();
         self.novo_doc_qbe(qbe, nome, nome_existente);
+        self.tab = 4;
         if era_nova {
             self.qbe_add_table_aberto = true;
         }
@@ -233,8 +260,17 @@ impl AccessApp {
         let Some(qbe) = &doc.qbe else { return; };
         if qbe.sql_text.is_empty() || !qbe.sql_error.is_empty() { self.msg = format!("SQL vazio ou erro: {}", qbe.sql_error); return; }
         let sql = qbe.sql_text.clone();
-        let nome = doc.vista.clone().unwrap_or_else(|| doc.name.clone());
+        let vista = doc.vista.clone();
+        let nome = vista.clone().unwrap_or_else(|| doc.name.clone());
         if let Some(d) = self.docs.get_mut(self.active) { d.sql = sql; }
+        // Se já existe uma vista associada, grava diretamente (substitui) em vez
+        // de pedir um nome novo e falhar com «objeto existente».
+        if vista.is_some() {
+            if self.gravar_vista(&nome, true) {
+                self.msg = format!("Consulta «{}» atualizada", nome);
+            }
+            return;
+        }
         self.pedir_nome = Some(nome);
         self.msg = format!("pedir_nome={:?}", self.pedir_nome);
     }
@@ -357,7 +393,7 @@ impl AccessApp {
                 let aliases_existentes: Vec<(String, String)> = qbe.tables.iter().map(|t| (t.name.clone(), t.alias.clone())).collect();
                 for r in rels {
                     // relação entre a nova tabela e uma já presente
-                    let (t1, a1, t2, a2, campo_origem, campo_destino) = if r.tabela.eq_ignore_ascii_case(table_name) {
+                    let (_t1, a1, _t2, a2, campo_origem, campo_destino) = if r.tabela.eq_ignore_ascii_case(table_name) {
                         // nova é origem
                         let Some((_, a_dest)) = aliases_existentes.iter().find(|(n, _)| n.eq_ignore_ascii_case(&r.ref_tabela)) else { continue; };
                         (table_name.to_string(), new_alias.clone(), r.ref_tabela.clone(), a_dest.clone(), r.colunas.split(',').next().unwrap_or("").trim().to_string(), r.ref_colunas.split(',').next().unwrap_or("").trim().to_string())
@@ -432,58 +468,6 @@ impl AccessApp {
     }
 
     pub(crate) fn qbe_view(&mut self, ui: &mut Ui, qbe: &mut QueryDesign) {
-        ui.horizontal(|ui| {
-            if qbe.modo_resultado {
-                if ui
-                    .add(egui::Button::new("✏ Desenho").min_size(Vec2::new(90.0, 24.0)))
-                    .clicked()
-                {
-                    // voltar ao design: limpar resultados
-                    qbe.modo_resultado = false;
-                    if let Some(doc) = self.docs.get_mut(self.active) {
-                        doc.data = Default::default();
-                        doc.info.clear();
-                    }
-                }
-            } else {
-                if ui
-                    .add(egui::Button::new("▶ Executar").min_size(Vec2::new(90.0, 24.0)))
-                    .clicked()
-                {
-                    self.qbe_executar_pendente = true;
-                }
-            }
-            if ui
-                .add(egui::Button::new("👁 Pré-visualizar SQL").min_size(Vec2::new(130.0, 24.0)))
-                .clicked()
-            {
-                self.qbe_gerar_sql(true);
-                qbe.show_sql_preview = true;
-            }
-            if ui
-                .add(egui::Button::new("💾 Guardar como").min_size(Vec2::new(120.0, 24.0)))
-                .clicked()
-            {
-                self.qbe_guardar_pendente = true;
-            }
-            ui.separator();
-            if ui
-                .add(egui::Button::new("➕ Adicionar Tabela").min_size(Vec2::new(130.0, 24.0)))
-                .clicked()
-            {
-                self.qbe_add_table_aberto = true;
-            }
-            if ui
-                .add(egui::Button::new("❌ Limpar Tudo").min_size(Vec2::new(100.0, 24.0)))
-                .clicked()
-            {
-                qbe.tables.clear();
-                qbe.joins.clear();
-                qbe.grid.clear();
-                qbe.sql_error.clear();
-            }
-        });
-
         if qbe.show_sql_preview && !qbe.sql_text.is_empty() {
             egui::ScrollArea::vertical()
                 .max_height(100.0)
@@ -497,19 +481,34 @@ impl AccessApp {
                 });
             ui.separator();
         }
-        if !qbe.sql_error.is_empty() {
-            ui.colored_label(Color32::from_rgb(0xB0, 0, 0x20), &qbe.sql_error);
-            ui.separator();
-        }
-        let info = self.docs.get(self.active).map(|d| (d.info.clone(), d.info_erro)).unwrap_or_default();
-        if !info.0.is_empty() {
-            ui.horizontal_wrapped(|ui| { ui.label(egui::RichText::new(&info.0).color(if info.1 { Color32::from_rgb(0xB0,0,0x20) } else { Color32::from_rgb(0x2B,0x5A,0x9E) })); });
-            ui.separator();
-        }
 
         let available = ui.available_rect_before_wrap();
         qbe.area_origin = available.min;
         if qbe.top_height <= 0.0 { qbe.top_height = available.height() * 0.5; }
+        // Posicionar tabelas que ainda não têm posição (ex.: carregadas do parser).
+        let mut repositioned = false;
+        for i in 0..qbe.tables.len() {
+            if qbe.tables[i].rect.width() == 0.0 && qbe.tables[i].rect.height() == 0.0 {
+                let col = i % 7;
+                let row = i / 7;
+                let x = qbe.area_origin.x + 20.0 + col as f32 * 230.0;
+                let y = qbe.area_origin.y + 20.0 + row as f32 * 260.0;
+                let h = 40.0 + qbe.tables[i].fields.len() as f32 * 22.0;
+                qbe.tables[i].rect = Rect::from_min_size(Pos2::new(x, y), Vec2::new(200.0, h));
+                repositioned = true;
+            }
+        }
+        // Ajustar a altura do painel de tabelas para caber as tabelas carregadas.
+        if repositioned {
+            let max_bottom = qbe
+                .tables
+                .iter()
+                .map(|t| t.rect.max.y - qbe.area_origin.y)
+                .fold(0.0f32, f32::max);
+            if max_bottom > 0.0 {
+                qbe.top_height = (max_bottom + 30.0).max(120.0);
+            }
+        }
         // Altura da área de tabelas (ajustável pelo splitter)
         let mut top_height = qbe.top_height.clamp(120.0, (available.height() - 100.0).max(120.0));
         let table_rect = Rect::from_min_size(available.min, Vec2::new(available.width(), top_height));
@@ -626,7 +625,7 @@ impl AccessApp {
         ui.output_mut(|o| { if splitter_resp.hovered() || splitter_resp.dragged() { o.cursor_icon = egui::CursorIcon::ResizeVertical; } });
         // Grelha de campos no espaço restante (painel inferior)
         let grid_rect = Rect::from_min_size(Pos2::new(available.min.x, available.min.y + top_height + 6.0), Vec2::new(available.width(), (available.height() - top_height - 10.0).max(100.0)));
-        let mut child_ui = ui.child_ui(grid_rect, egui::Layout::top_down(egui::Align::LEFT), None);
+        let mut child_ui = ui.new_child(egui::UiBuilder::new().max_rect(grid_rect).layout(egui::Layout::top_down(egui::Align::LEFT)));
         child_ui.label(egui::RichText::new("Campos da consulta:").strong().size(15.0));
         egui::ScrollArea::both().auto_shrink([false, false]).show(&mut child_ui, |ui| {
             let field_options: Vec<String> = qbe.tables.iter().flat_map(|t| t.fields.iter().map(|f| format!("{}.{}", t.alias, f.name))).collect();
@@ -864,6 +863,18 @@ fn build_sql_from_qbe(qbe: &QueryDesign) -> Result<String, String> {
             ));
         }
     }
+    // Tabelas sem relação explícita entram como CROSS JOIN, para que a consulta
+    // não falhe por referenciar uma tabela ausente do FROM.
+    let mut included: std::collections::HashSet<String> = std::collections::HashSet::new();
+    if let Some(r) = qbe.tables.iter().find(|t| !is_right.contains(&t.alias)).map(|t| t.alias.clone()) {
+        included.insert(r);
+    } else if let Some(t) = qbe.tables.first() {
+        included.insert(t.alias.clone());
+    }
+    for j in &qbe.joins {
+        included.insert(j.left_table.clone());
+        included.insert(j.right_table.clone());
+    }
     let mut sql = String::new();
     sql.push_str("SELECT ");
     sql.push_str(&select.join(", "));
@@ -872,6 +883,11 @@ fn build_sql_from_qbe(qbe: &QueryDesign) -> Result<String, String> {
     for j in joins_sql {
         sql.push_str(" ");
         sql.push_str(&j);
+    }
+    for t in &qbe.tables {
+        if !included.contains(&t.alias) {
+            sql.push_str(&format!(" CROSS JOIN \"{}\" \"{}\"", t.name, t.alias));
+        }
     }
     if !where_clauses.is_empty() {
         sql.push_str(" WHERE ");

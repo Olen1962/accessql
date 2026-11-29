@@ -58,6 +58,7 @@ pub(crate) struct Doc {
     pub(crate) window: DocWindow,
 }
 
+#[allow(dead_code)]
 impl Doc {
     pub(crate) fn por_guardar(&self) -> bool {
         match self.kind {
@@ -139,6 +140,7 @@ pub(crate) struct AccessApp {
     pub(crate) hist_pend: Vec<crate::desfazer::Acao>,
     pub(crate) clip_acao: Option<u8>,
     pub(crate) totais_aberto: bool,
+    pub(crate) mostrar_linhas: bool,
     pub(crate) qbe_add_table_aberto: bool,
     pub(crate) qbe_executar_pendente: bool,
     pub(crate) qbe_guardar_pendente: bool,
@@ -206,6 +208,7 @@ impl AccessApp {
             hist_pend: Vec::new(),
             clip_acao: None,
             totais_aberto: false,
+            mostrar_linhas: true,
             qbe_add_table_aberto: false,
             maximizado_inicial: true,
             qbe_executar_pendente: false,
@@ -218,6 +221,7 @@ impl AccessApp {
         app
     }
 
+    #[allow(dead_code)]
     pub(crate) fn abrir_doc_flutuante(&mut self) {
         if let Some(doc) = self.docs.get(self.active).cloned() {
             let mut d = doc;
@@ -226,6 +230,7 @@ impl AccessApp {
         }
     }
 
+    #[allow(dead_code)]
     pub(crate) fn reintegrar_doc(&mut self) {
         if let Some(doc) = self.docs.get(self.active).cloned() {
             let mut d = doc;
@@ -235,12 +240,15 @@ impl AccessApp {
         }
     }
 
+    #[allow(dead_code)]
     pub(crate) fn doc_flutuante(&self) -> bool {
         self.docs.get(self.active).map_or(false, |d| d.flutuante())
     }
+    #[allow(dead_code)]
     pub(crate) fn doc_minimizado(&self) -> bool {
         self.docs.get(self.active).map_or(false, |d| d.minimizado())
     }
+    #[allow(dead_code)]
     pub(crate) fn doc_flutuante_ativa(&self) -> bool {
         self.docs
             .get(self.active)

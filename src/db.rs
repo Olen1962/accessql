@@ -1472,7 +1472,7 @@ impl Database {
 
     /// Base de dados em memória, usada nos testes unitários.
     #[cfg(test)]
-    fn em_memoria() -> Result<Self, String> {
+    pub(crate) fn em_memoria() -> Result<Self, String> {
         let conn = Connection::open_in_memory().map_err(traduz)?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")
             .map_err(traduz)?;
