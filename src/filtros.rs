@@ -113,10 +113,12 @@ impl AccessApp {
         let Some(c) = doc.data.cols.get(col) else {
             return;
         };
+        let tipo = doc.data.tipos.get(col).cloned().unwrap_or_default();
         let cond = Condicao {
             col: c.0.clone(),
             op,
             valor,
+            tipo,
         };
         if !doc
             .filtros

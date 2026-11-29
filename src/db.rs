@@ -154,6 +154,7 @@ pub(crate) struct Condicao {
     pub(crate) col: String,
     pub(crate) op: Op,
     pub(crate) valor: String,
+    pub(crate) tipo: String,
 }
 
 fn escapar_like(s: &str) -> String {
@@ -180,13 +181,19 @@ impl Condicao {
     /// Texto SQL da condição; os valores vão em `params` (um `?` por valor).
     fn sql(&self, params: &mut Vec<String>) -> String {
         let c = quote(&self.col);
+        let numerico = self.tipo.to_uppercase().contains("INT")
+            || self.tipo.to_uppercase().contains("REAL")
+            || self.tipo.to_uppercase().contains("NUM")
+            || self.tipo.to_uppercase().contains("FLOAT")
+            || self.tipo.to_uppercase().contains("DOUBLE")
+            || self.tipo.to_uppercase().contains("DEC");
         match self.op {
             Op::Igual => {
                 if self.valor.is_empty() {
                     format!("({c} IS NULL OR CAST({c} AS TEXT) = '')")
                 } else {
                     params.push(self.valor.clone());
-                    format!("CAST({c} AS TEXT) = ?")
+                    if numerico { format!("{c} = ?") } else { format!("CAST({c} AS TEXT) = ?") }
                 }
             }
             Op::Diferente => {
@@ -194,7 +201,7 @@ impl Condicao {
                     format!("({c} IS NOT NULL AND CAST({c} AS TEXT) <> '')")
                 } else {
                     params.push(self.valor.clone());
-                    format!("({c} IS NULL OR CAST({c} AS TEXT) <> ?)")
+                    if numerico { format!("{c} <> ?") } else { format!("({c} IS NULL OR CAST({c} AS TEXT) <> ?)") }
                 }
             }
             Op::Contem => {
