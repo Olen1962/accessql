@@ -338,8 +338,8 @@ impl AccessApp {
                     grid_row: None,
                 })
                 .collect();
-            let col = qbe.tables.len() % 4;
-            let row = qbe.tables.len() / 4;
+            let col = qbe.tables.len() % 7;
+            let row = qbe.tables.len() / 7;
             let x = qbe.area_origin.x + 20.0 + col as f32 * 230.0;
             let y = qbe.area_origin.y + 20.0 + row as f32 * 260.0;
             let h = 40.0 + fields.len() as f32 * 22.0;
@@ -439,10 +439,10 @@ impl AccessApp {
                     .clicked()
                 {
                     // voltar ao design: limpar resultados
+                    qbe.modo_resultado = false;
                     if let Some(doc) = self.docs.get_mut(self.active) {
                         doc.data = Default::default();
                         doc.info.clear();
-                        if let Some(q) = doc.qbe.as_mut() { q.modo_resultado = false; }
                     }
                 }
             } else {
