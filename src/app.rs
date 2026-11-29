@@ -144,6 +144,7 @@ impl eframe::App for AccessApp {
             self.dialogo_indices(ctx);
             self.dialogo_relacoes(ctx);
             self.dialogo_eliminar_obj(ctx);
+            self.dialogo_opcoes(ctx);
         }
         // Processar acções pendentes do QBE
         if self.qbe_executar_pendente {

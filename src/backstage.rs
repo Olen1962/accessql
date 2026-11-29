@@ -14,6 +14,25 @@ fn tamanho_legivel(b: u64) -> String {
 }
 
 impl AccessApp {
+    pub(crate) fn dialogo_opcoes(&mut self, ctx: &egui::Context) {
+        if !self.opcoes_aberto {
+            return;
+        }
+        let mut aberto = self.opcoes_aberto;
+        egui::Window::new("Opções")
+            .open(&mut aberto)
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
+            .show(ctx, |ui| {
+                ui.label(egui::RichText::new("Visualização").strong());
+                ui.add_space(4.0);
+                ui.checkbox(&mut self.mostrar_linhas, "Mostrar linhas da grelha");
+                ui.add_space(8.0);
+                ui.label(egui::RichText::new("Outras personalizações (idioma, etc.) serão adicionadas aqui.").weak());
+            });
+        self.opcoes_aberto = aberto;
+    }
     // ───────────── Backstage (separador Ficheiro) ─────────────
     pub(crate) fn bs_item(ui: &mut Ui, text: &str, selected: bool) -> Response {
         let (rect, resp) =
@@ -99,13 +118,8 @@ impl AccessApp {
                     Stroke::new(1.0_f32, RIBBON_LINE),
                 );
                 ui.add_space(4.0);
-                let rotulo = if self.mostrar_linhas {
-                    "Linhas da grelha: Ligado"
-                } else {
-                    "Linhas da grelha: Desligado"
-                };
-                if Self::bs_item(ui, rotulo, false).clicked() {
-                    self.mostrar_linhas = !self.mostrar_linhas;
+                if Self::bs_item(ui, "Opções", false).clicked() {
+                    self.opcoes_aberto = true;
                 }
                 ui.add_space(4.0);
                 if Self::bs_item(ui, "Sair", false).clicked() {
