@@ -58,7 +58,6 @@ pub(crate) struct Doc {
     pub(crate) window: DocWindow,
 }
 
-#[allow(dead_code)]
 impl Doc {
     pub(crate) fn por_guardar(&self) -> bool {
         match self.kind {

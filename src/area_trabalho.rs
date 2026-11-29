@@ -113,6 +113,12 @@ impl AccessApp {
                                 }
                             }
                         }
+                        // Botão "ancorar" — recoloca a janela na área principal.
+                        if ui.small_button("⌂").clicked() {
+                            if let Some(doc) = self.docs.get_mut(i) {
+                                doc.ancorar();
+                            }
+                        }
                         if ui.small_button("✕").clicked() {
                             fechar = true;
                         }
@@ -231,6 +237,36 @@ impl AccessApp {
                             Color32::BLACK,
                         );
                         if sel {
+                            // Botão "destacar" (flutuar) o documento — à esquerda do X de fechar.
+                            let fr = Rect::from_min_max(
+                                Pos2::new(rect.right() - 26.0, rect.top() + 4.0),
+                                Pos2::new(rect.right() - 14.0, rect.bottom() - 4.0),
+                            );
+                            let fresp =
+                                ui.interact(fr, ui.id().with(("float", i)), Sense::click());
+                            let fcol = if fresp.hovered() {
+                                ACCENT
+                            } else {
+                                rgb(0x6A7A94)
+                            };
+                            let fc = fr.center();
+                            p.line_segment(
+                                [fc + Vec2::new(-3.0, 3.0), fc + Vec2::new(3.0, -3.0)],
+                                Stroke::new(1.5_f32, fcol),
+                            );
+                            p.line_segment(
+                                [fc + Vec2::new(-3.0, -3.0), fc + Vec2::new(0.0, 0.0)],
+                                Stroke::new(1.5_f32, fcol),
+                            );
+                            p.line_segment(
+                                [fc + Vec2::new(3.0, 3.0), fc + Vec2::new(0.0, 0.0)],
+                                Stroke::new(1.5_f32, fcol),
+                            );
+                            if fresp.clicked() {
+                                self.destacar_doc(i);
+                                continue;
+                            }
+                            // Botão X de fechar.
                             let cr = Rect::from_center_size(
                                 Pos2::new(rect.right() - 13.0, rect.center().y),
                                 Vec2::splat(14.0),
