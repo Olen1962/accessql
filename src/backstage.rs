@@ -151,6 +151,10 @@ impl AccessApp {
                                         ui.end_row();
                                     }
                                 });
+                                ui.add_space(8.0);
+                                if ui.button("Abrir pasta da base de dados").clicked() {
+                                    self.abrir_pasta_bd();
+                                }
                             });
                         });
                     }
