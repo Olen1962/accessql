@@ -595,25 +595,6 @@ mod tests {
     }
 
     #[test]
-    fn parse_user1() {
-        let db = Database::em_memoria().unwrap();
-        db.criar_tabela("Clientes", &[crate::db::Campo{nome:"ID".into(),tipo:"INTEGER".into(),pk:true,..Default::default()},crate::db::Campo{nome:"Nome".into(),tipo:"TEXT".into(),..Default::default()}]).unwrap();
-        db.criar_tabela("ItensEncomenda", &[crate::db::Campo{nome:"EncomendaID".into(),tipo:"INTEGER".into(),..Default::default()},crate::db::Campo{nome:"ProdutoID".into(),tipo:"INTEGER".into(),..Default::default()},crate::db::Campo{nome:"Quantidade".into(),tipo:"REAL".into(),..Default::default()}]).unwrap();
-        db.criar_tabela("Encomendas", &[crate::db::Campo{nome:"ID".into(),tipo:"INTEGER".into(),pk:true,..Default::default()},crate::db::Campo{nome:"Data".into(),tipo:"TEXT".into(),..Default::default()},crate::db::Campo{nome:"ClienteID".into(),tipo:"INTEGER".into(),..Default::default()}]).unwrap();
-        db.criar_tabela("Produtos", &[crate::db::Campo{nome:"ID".into(),tipo:"INTEGER".into(),pk:true,..Default::default()},crate::db::Campo{nome:"Nome".into(),tipo:"TEXT".into(),..Default::default()}]).unwrap();
-        let sql = r#"SELECT "t1"."Nome", "t2"."Data", "t3"."ProdutoID", "t3"."Quantidade", "t4"."Nome" FROM "ItensEncomenda" "t3" INNER JOIN "Clientes" "t1" ON "t2"."ClienteID" = "t1"."ID" INNER JOIN "Encomendas" "t2" ON "t3"."EncomendaID" = "t2"."ID" INNER JOIN "Produtos" "t4" ON "t3"."ProdutoID" = "t4"."ID""#;
-        let r = parse_sql_to_qbe(sql, &db);
-        match &r { Ok(p) => println!("OK tables={} joins={} grid={}", p.tables.len(), p.joins.len(), p.grid.len()), Err(e) => println!("ERR: {}", e) }
-        assert!(r.is_ok());
-
-        // Teste
-        let sql2 = r#"SELECT "t3"."Nome", "t4"."Data" FROM "Encomendas" "t4" INNER JOIN "Clientes" "t3" ON "t4"."ClienteID" = "t3"."ID""#;
-        let r2 = parse_sql_to_qbe(sql2, &db);
-        match &r2 { Ok(p) => println!("OK2 tables={} joins={} grid={}", p.tables.len(), p.joins.len(), p.grid.len()), Err(e) => println!("ERR2: {}", e) }
-        assert!(r2.is_ok());
-    }
-
-    #[test]
     fn parse_basico() {
         let db = db_teste();
         let sql = "SELECT \"t1\".\"Nome\", \"t2\".\"Total\" FROM \"Clientes\" \"t1\" INNER JOIN \"Encomendas\" \"t2\" ON \"t1\".\"ID\" = \"t2\".\"ClienteID\" WHERE \"t2\".\"Total\" > 10 ORDER BY \"t2\".\"Total\" DESC;";

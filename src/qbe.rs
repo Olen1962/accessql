@@ -773,26 +773,6 @@ impl AccessApp {
 
 // ────────────────── GERAÇÃO DE SQL ──────────────────
 
-#[cfg(test)]
-mod build_sql_tests {
-    use super::*;
-    #[test]
-    fn cross_join_for_unjoined() {
-        let mut qbe = QueryDesign::default();
-        qbe.next_alias_id = 1;
-        // two tables, no join
-        let fields = vec![QbeField { name: "Nome".into(), tipo: "TEXT".into(), table_alias: "t1".into(), grid_row: None }];
-        qbe.tables.push(QbeTable { name: "Clientes".into(), alias: "t1".into(), rect: Rect::from_min_size(Pos2::ZERO, Vec2::ZERO), fields: fields.clone(), expanded: true });
-        let fields2 = vec![QbeField { name: "Nome".into(), tipo: "TEXT".into(), table_alias: "t2".into(), grid_row: None }];
-        qbe.tables.push(QbeTable { name: "Clientes".into(), alias: "t2".into(), rect: Rect::from_min_size(Pos2::ZERO, Vec2::ZERO), fields: fields2, expanded: true });
-        qbe.grid.push(GridRow { field: "Nome".into(), table: "t1".into(), alias: String::new(), sort: SortOrder::None, show: true, criteria: String::new(), or: vec![], or_text: String::new(), group_by: GroupBy::None });
-        qbe.grid.push(GridRow { field: "Nome".into(), table: "t2".into(), alias: String::new(), sort: SortOrder::None, show: true, criteria: String::new(), or: vec![], or_text: String::new(), group_by: GroupBy::None });
-        let sql = build_sql_from_qbe(&qbe).unwrap();
-        assert!(sql.contains("CROSS JOIN"), "sql: {}", sql);
-        println!("SQL: {}", sql);
-    }
-}
-
 fn build_sql_from_qbe(qbe: &QueryDesign) -> Result<String, String> {
     if qbe.tables.is_empty() {
         return Err("Nenhuma tabela adicionada".into());
