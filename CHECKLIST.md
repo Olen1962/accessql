@@ -50,7 +50,11 @@ Atualizada em 2026-11-25.
         criados e eliminados, colagens
     -   [x] Ctrl+Shift+D (data de hoje / Date) e Ctrl+T (hora / Time) na
         folha de dados (nomes em inglês para facilitar I18n futura)
-    -   [ ] Substituir
+    -   [x] Substituir
+        -   Campo «Substituir» na barra de registos, ao lado de «Procurar»
+        -   Botão «Substituir» (ou Enter) substitui o valor da célula
+            selecionada se contiver o texto de busca
+        -   Passa por validação de tipo antes de gravar
     -   [x] Ir Para (primeiro, anterior, seguinte, último, novo)
         -   Ctrl+Home: primeiro registo
         -   Ctrl+End: último registo

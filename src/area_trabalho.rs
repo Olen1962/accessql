@@ -1584,8 +1584,62 @@ impl AccessApp {
                         self.buscar_texto(self.sel.0 + 1);
                         r.request_focus();
                     }
+                    ui.add_space(8.0);
+                    ui.label(RichText::new("Substituir:").size(12.0));
+                    let rr = ui.add(
+                        egui::TextEdit::singleline(&mut self.rec_replace)
+                            .id(egui::Id::new("rec_replace"))
+                            .hint_text("Substituir por")
+                            .desired_width(120.0),
+                    );
+                    if rr.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                        self.substituir_texto();
+                    }
+                    if ui.button("Substituir").clicked() {
+                        self.substituir_texto();
+                    }
                 });
             });
+    }
+
+    /// Substitui o valor da célula selecionada se contiver o texto de busca.
+    pub(crate) fn substituir_texto(&mut self) {
+        let termo = self.rec_search.trim().to_lowercase();
+        if termo.is_empty() {
+            self.msg = "Indique o texto a procurar".into();
+            return;
+        }
+        let Some(doc) = self.docs.get(self.active) else {
+            return;
+        };
+        let (r, c) = self.sel;
+        let ncols = doc.data.cols.len();
+        if r >= doc.data.rows.len() || c >= ncols {
+            self.msg = "Selecione uma célula para substituir".into();
+            return;
+        }
+        let valor_atual = doc.data.rows[r][c].clone();
+        if !valor_atual.to_lowercase().contains(&termo) {
+            self.msg = "A célula selecionada não contém o texto a procurar".into();
+            return;
+        }
+        let novo_valor = valor_atual.replace(&termo, &self.rec_replace);
+        // Validar antes de gravar
+        let tipo = doc.data.tipos.get(c).map(String::as_str).unwrap_or("");
+        let obrig = doc.data.obrig.get(c).copied().unwrap_or(false);
+        let nome_col = doc.data.cols[c].0.clone();
+        if let Err(m) = crate::validacao::validar(tipo, obrig, &novo_valor, &nome_col) {
+            self.msg = m;
+            return;
+        }
+        let tabela = doc.name.clone();
+        let mut data = doc.data.clone();
+        self.gravar_celula(&mut data, &tabela, r, c, novo_valor.clone());
+        // Atualizar o doc com os dados gravados
+        if let Some(d) = self.docs.get_mut(self.active) {
+            d.data = data;
+        }
+        self.msg = format!("Substituído «{}» por «{}»", termo, self.rec_replace);
     }
 
     // Placeholder para janelas flutuantes (pode copiar lógica de datasheet se precisar)
