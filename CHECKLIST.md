@@ -51,7 +51,11 @@ Atualizada em 2026-11-25.
     -   [x] Ctrl+Shift+D (data de hoje / Date) e Ctrl+T (hora / Time) na
         folha de dados (nomes em inglês para facilitar I18n futura)
     -   [ ] Substituir
-    -   [ ] Ir Para (primeiro, anterior, seguinte, último, novo)
+    -   [x] Ir Para (primeiro, anterior, seguinte, último, novo)
+        -   Ctrl+Home: primeiro registo
+        -   Ctrl+End: último registo
+        -   Setas: anterior / seguinte
+        -   Ctrl+N: novo registo (linha «Novo»)
     -   [ ] Selecionar
 -   **Ribbon: Base**
     -   [x] Vista (alterna dados e estrutura; nas consultas, dados e

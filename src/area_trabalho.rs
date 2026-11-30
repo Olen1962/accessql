@@ -35,6 +35,7 @@ struct Teclas {
     typed: String,
     data_hoje: bool,
     hora: bool,
+    novo: bool,
 }
 
 /// Rect do tab ancorado com o índice dado, se existir.
@@ -508,6 +509,8 @@ impl AccessApp {
                     && i.key_pressed(egui::Key::D);
                 // Ctrl+T -> Hora   (Time; nome em inglês para facilitar I18n)
                 t.hora = i.modifiers.command && i.key_pressed(egui::Key::T);
+                // Ctrl+N -> Novo registo   (linha «Novo» da folha de dados)
+                t.novo = i.modifiers.command && i.key_pressed(egui::Key::N);
                 t.desfazer =
                     i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::Z);
                 t.refazer = i.modifiers.command
@@ -629,6 +632,10 @@ impl AccessApp {
                         });
                         scroll_to_sel = true;
                     }
+                }
+            } else if t.novo {
+                if editable {
+                    self.novo_registo();
                 }
             } else if t.desfazer {
                 menu_act = Some(5);
