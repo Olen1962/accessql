@@ -1,6 +1,135 @@
 //! Vista SQL: editor, execução, resultados e consultas guardadas como VIEW.
 use crate::{db::TableData, estado::*, tema::*};
-use eframe::egui::{self, Align2, FontId, RichText, Ui, Vec2};
+use eframe::egui::{
+    self, Align2, Color32, FontId, Pos2, RichText, TextStyle, Ui, Vec2,
+};
+const SQL_KEYWORDS: &[&str] = &[
+    "SELECT", "FROM", "WHERE", "AND", "OR", "NOT", "IN", "LIKE", "IS", "NULL",
+    "INSERT", "INTO", "VALUES", "UPDATE", "SET", "DELETE", "CREATE", "TABLE",
+    "VIEW", "DROP", "ALTER", "ADD", "COLUMN", "PRIMARY", "KEY", "FOREIGN",
+    "REFERENCES", "CONSTRAINT", "UNIQUE", "CHECK", "DEFAULT", "AUTOINCREMENT",
+    "INTEGER", "TEXT", "REAL", "NUMERIC", "DATE", "DATETIME", "BOOLEAN", "BLOB",
+    "AS", "JOIN", "LEFT", "RIGHT", "INNER", "OUTER", "ON", "GROUP", "BY",
+    "ORDER", "ASC", "DESC", "HAVING", "DISTINCT", "UNION", "ALL", "EXISTS",
+    "BETWEEN", "CASE", "WHEN", "THEN", "ELSE", "END", "BEGIN", "COMMIT",
+    "ROLLBACK", "TRANSACTION", "INDEX", "WITH",
+];
+
+/// Tokeniza SQL em segmentos (texto, cor) para realce de sintaxe.
+fn sql_tokens(sql: &str) -> Vec<(String, Color32)> {
+    let mut tokens: Vec<(String, Color32)> = Vec::new();
+    let bytes = sql.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let c = bytes[i] as char;
+        // Comentário -- até fim de linha
+        if c == '-' && i + 1 < bytes.len() && bytes[i + 1] == b'-' {
+            let mut fim = i;
+            while fim < bytes.len() && bytes[fim] != b'\n' {
+                fim += 1;
+            }
+            tokens.push((sql[i..fim].to_string(), C_GRAY));
+            i = fim;
+            continue;
+        }
+        // String entre aspas simples '...'
+        if c == '\'' {
+            let mut fim = i + 1;
+            while fim < bytes.len() {
+                if bytes[fim] == b'\'' {
+                    if fim + 1 < bytes.len() && bytes[fim + 1] == b'\'' {
+                        fim += 2;
+                        continue;
+                    }
+                    break;
+                }
+                fim += 1;
+            }
+            if fim < bytes.len() {
+                fim += 1;
+            }
+            tokens.push((sql[i..fim].to_string(), C_GREEN));
+            i = fim;
+            continue;
+        }
+        // Identificador entre aspas duplas "..."
+        if c == '"' {
+            let mut fim = i + 1;
+            while fim < bytes.len() && bytes[fim] != b'"' {
+                fim += 1;
+            }
+            if fim < bytes.len() {
+                fim += 1;
+            }
+            tokens.push((sql[i..fim].to_string(), C_PURPLE));
+            i = fim;
+            continue;
+        }
+        // Número (inteiro ou decimal)
+        if c.is_ascii_digit() || (c == '.' && i + 1 < bytes.len() && bytes[i + 1].is_ascii_digit()) {
+            let mut fim = i;
+            while fim < bytes.len() {
+                let cc = bytes[fim] as char;
+                if cc.is_ascii_digit() || cc == '.' {
+                    fim += 1;
+                } else {
+                    break;
+                }
+            }
+            tokens.push((sql[i..fim].to_string(), C_ORANGE));
+            i = fim;
+            continue;
+        }
+        // Palavra-chave ou identificador
+        if c.is_ascii_alphabetic() || c == '_' {
+            let mut fim = i;
+            while fim < bytes.len() {
+                let cc = bytes[fim] as char;
+                if cc.is_ascii_alphanumeric() || cc == '_' {
+                    fim += 1;
+                } else {
+                    break;
+                }
+            }
+            let palavra = &sql[i..fim];
+            let upper = palavra.to_ascii_uppercase();
+            if SQL_KEYWORDS.iter().any(|&kw| kw == upper) {
+                tokens.push((palavra.to_string(), C_BLUE));
+            } else {
+                tokens.push((palavra.to_string(), TEXT));
+            }
+            i = fim;
+            continue;
+        }
+        // Espaço em branco (inclui quebras de linha)
+        if c.is_whitespace() {
+            tokens.push((c.to_string(), TEXT));
+            i += 1;
+            continue;
+        }
+        // Qualquer outro símbolo
+        tokens.push((c.to_string(), TEXT));
+        i += 1;
+    }
+    tokens
+}
+
+/// Converte o texto SQL num `Arc<Galley>` com segmentos coloridos.
+fn sql_layout_job(_ctx: &egui::Context, sql: &str, _estilo: TextStyle) -> eframe::egui::text::LayoutJob {
+    let mut job = eframe::egui::text::LayoutJob::default();
+    for (texto, cor) in &sql_tokens(sql) {
+        job.append(
+            texto,
+            0.0,
+            eframe::egui::text::TextFormat {
+                font_id: FontId::monospace(13.0),
+                color: *cor,
+                ..Default::default()
+            },
+        );
+    }
+    job
+}
 
 impl AccessApp {
     pub(crate) fn nova_consulta_sql(&mut self, sql: &str) {
@@ -248,11 +377,33 @@ impl AccessApp {
         ui.add_space(4.0);
         let altura = (ui.available_height() * 0.38).clamp(90.0, 320.0);
         let mut sql = std::mem::take(&mut self.docs[self.active].sql);
+        let tamanho_linha = 16.5;
+
         egui::ScrollArea::vertical()
             .id_salt("sql_scroll")
             .max_height(altura)
             .auto_shrink([false, true])
             .show(ui, |ui| {
+                let ctx = ui.ctx();
+                // Desenha o realce de sintaxe por baixo do editor
+                let linhas: Vec<&str> = sql.split('\n').collect();
+                let mut y = 0.0;
+                for linha in &linhas {
+                    if linha.is_empty() {
+                        y += tamanho_linha;
+                        continue;
+                    }
+                    let job = sql_layout_job(ctx, linha, TextStyle::Monospace);
+                    let galley = ctx.fonts(|f| f.layout_job(job));
+                    ui.painter().galley(
+                        Pos2::new(6.0, y),
+                        galley,
+                        Color32::WHITE,
+                    );
+                    y += tamanho_linha;
+                }
+
+                // Editor transparente sobre o realce (apenas captura input)
                 ui.add(
                     egui::TextEdit::multiline(&mut sql)
                         .id(egui::Id::new("sql_editor"))
@@ -260,7 +411,8 @@ impl AccessApp {
                         .desired_width(f32::INFINITY)
                         .desired_rows(((altura / 16.0) as usize).max(4))
                         .lock_focus(true)
-                        .hint_text("Escreva aqui a consulta SQL (F5 ou Ctrl+Enter para executar)"),
+                        .hint_text("Escreva aqui a consulta SQL (F5 ou Ctrl+Enter para executar)")
+                        .text_color(Color32::TRANSPARENT),
                 );
             });
         self.docs[self.active].sql = sql;

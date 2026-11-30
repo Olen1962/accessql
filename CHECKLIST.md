@@ -195,7 +195,9 @@ Atualizada em 2026-11-25.
     -   [x] Guardar como Consulta (`VIEW`), reabrir, editar e substituir
     -   [x] Mudar o nome de uma consulta
     -   [x] Exportar o resultado (pelo Exportar CSV)
-    -   [ ] Realce de sintaxe
+    -   [x] Realce de sintaxe
+        -   Editor SQL com realce de palavras-chave (azul), strings (verde),
+            números (laranja), identificadores (roxo) e comentários (cinza)
     -   [ ] Histórico de consultas
     -   [ ] Consultas de ação guardadas (o SQLite não as suporta; seria
         por scripts)
