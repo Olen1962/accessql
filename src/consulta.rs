@@ -220,6 +220,16 @@ impl AccessApp {
             return;
         };
         let sql = doc.sql.clone();
+        if !sql.trim().is_empty() {
+            let ts = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs().to_string())
+                .unwrap_or_default();
+            self.sql_historico.push((sql.clone(), ts));
+            while self.sql_historico.len() > 50 {
+                self.sql_historico.remove(0);
+            }
+        }
         let res = match self.db.as_ref() {
             Some(db) => db.executar(&sql),
             None => {
@@ -264,6 +274,73 @@ impl AccessApp {
         self.refresh_nav();
         if alterou {
             self.limpar_historico();
+        }
+    }
+
+    pub(crate) fn dialogo_historico_sql(&mut self, ctx: &egui::Context) {
+        let mut fechar = false;
+        let mut executar: Option<String> = None;
+        let mut remover_todos = false;
+
+        egui::Window::new("Histórico SQL")
+            .open(&mut self.sql_historico_aberto)
+            .collapsible(false)
+            .resizable(true)
+            .default_size([500.0, 300.0])
+            .show(ctx, |ui| {
+                if self.sql_historico.is_empty() {
+                    ui.label("Não há consultas no histórico.");
+                } else {
+                    let mut remover_indices: Vec<usize> = Vec::new();
+                    let mut executar_opcao: Option<String> = None;
+                    egui::ScrollArea::vertical().show(ui, |ui| {
+                        for (i, (sql, ts)) in self.sql_historico.iter().enumerate().rev() {
+                            ui.horizontal(|ui| {
+                                let abreviado = if sql.len() > 60 {
+                                    format!("{}…", &sql[..60])
+                                } else {
+                                    sql.clone()
+                                };
+                                if ui.button(abreviado).clicked() {
+                                    executar_opcao = Some(sql.clone());
+                                }
+                                ui.label(ts.as_str());
+                                if ui.small_button("✕").clicked() {
+                                    remover_indices.push(i);
+                                }
+                            });
+                        }
+                    });
+                    for i in remover_indices {
+                        self.sql_historico.remove(i);
+                    }
+                    if let Some(sql) = executar_opcao {
+                        executar = Some(sql);
+                    }
+                }
+                ui.separator();
+                ui.horizontal(|ui| {
+                    if ui.button("Fechar").clicked() {
+                        fechar = true;
+                    }
+                    if ui.button("Limpar tudo").clicked() {
+                        remover_todos = true;
+                    }
+                });
+            });
+
+        if fechar || !self.sql_historico_aberto {
+            self.sql_historico_aberto = false;
+        }
+        if remover_todos {
+            self.sql_historico.clear();
+        }
+        if let Some(sql) = executar {
+            let Some(doc) = self.docs.get_mut(self.active) else {
+                return;
+            };
+            doc.sql = sql;
+            self.executar_sql();
         }
     }
 

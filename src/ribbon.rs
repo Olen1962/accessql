@@ -212,6 +212,14 @@ impl AccessApp {
             if big_btn(ui, Icon::Badge("L", C_BLUE), "Localizar", false).clicked() {
                 self.focar_busca = true;
             }
+            let btn_hist = if self.sql_historico_aberto {
+                Icon::Badge("H", C_PURPLE)
+            } else {
+                Icon::Badge("H", C_BLUE)
+            };
+            if small_btn(ui, btn_hist, "Histórico\nSQL", self.sql_historico_aberto).clicked() {
+                self.sql_historico_aberto = !self.sql_historico_aberto;
+            }
         });
     }
 

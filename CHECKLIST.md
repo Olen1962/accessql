@@ -198,7 +198,10 @@ Atualizada em 2026-11-25.
     -   [x] Realce de sintaxe
         -   Editor SQL com realce de palavras-chave (azul), strings (verde),
             números (laranja), identificadores (roxo) e comentários (cinza)
-    -   [ ] Histórico de consultas
+    -   [x] Histórico de consultas
+        -   Botão «Histórico SQL» no ribbon (grupo Localizar)
+        -   Lista das últimas 50 consultas executadas com timestamp
+        -   Clique para reexecutar, ✕ para remover individualmente
     -   [ ] Consultas de ação guardadas (o SQLite não as suporta; seria
         por scripts)
 -   **Importar e exportar CSV**
