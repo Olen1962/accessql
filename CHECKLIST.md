@@ -74,7 +74,12 @@ Atualizada em 2026-11-25.
     -   [x] Botões Cortar e Copiar do ribbon ligados
     -   [x] «Colar» do ribbon retirado: o egui não deixa ler a área de
         transferência, só funciona com Ctrl+V
-    -   [ ] Ordenar e Filtrar: Avançadas
+    -   [x] Ordenar e Filtrar: Avançadas
+        -   Ordenação por várias colunas (clicar sucessivamente nos cabeçalhos;
+            cada clique acrescenta à lista de ordenação como desempate)
+        -   Filtros acumuláveis (igual, diferente, contém, não contém) com AND
+        -   Filtros numéricos para colunas INTEGER/REAL (sem CAST AS TEXT)
+        -   Remover filtros individuais ou todos
     -   [x] Registos: «Totais» ligado (janela com contagem, soma, média,
         mínimo e máximo da coluna selecionada); Ortografia e Mais
         retirados

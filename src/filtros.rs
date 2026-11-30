@@ -47,12 +47,12 @@ impl AccessApp {
             match db.load_filtrado(
                 &nome,
                 tabela,
-                ordem.as_ref().map(|(c, a)| (c.as_str(), *a)),
+                &ordem,
                 &filtros,
             ) {
                 Ok(d) => (Ok(d), false),
-                Err(_) if ordem.is_some() || !filtros.is_empty() => {
-                    (db.load_filtrado(&nome, tabela, None, &[]), true)
+                Err(_) if !ordem.is_empty() || !filtros.is_empty() => {
+                    (db.load_filtrado(&nome, tabela, &[], &[]), true)
                 }
                 Err(e) => (Err(e), false),
             }
@@ -62,7 +62,7 @@ impl AccessApp {
                 let doc = &mut self.docs[i];
                 doc.data = d;
                 if limpou {
-                    doc.ordem = None;
+                    doc.ordem.clear();
                     doc.filtros.clear();
                     self.msg = format!(
                         "A ordenação e os filtros de «{}» já não se aplicam e foram retirados",
@@ -95,7 +95,14 @@ impl AccessApp {
         let Some(c) = doc.data.cols.get(col) else {
             return;
         };
-        doc.ordem = Some((c.0.clone(), asc));
+        let nome_col = c.0.clone();
+        // Se a coluna já está na lista de ordenação, atualiza a direção;
+        // caso contrário, acrescenta ao fim (ordem múltipla).
+        if let Some((_, a)) = doc.ordem.iter_mut().find(|(n, _)| n == &nome_col) {
+            *a = asc;
+        } else {
+            doc.ordem.push((nome_col, asc));
+        }
         self.edit = None;
         self.carregar_doc(self.active);
     }
@@ -103,7 +110,7 @@ impl AccessApp {
         let Some(doc) = self.doc_de_dados() else {
             return;
         };
-        doc.ordem = None;
+        doc.ordem.clear();
         self.carregar_doc(self.active);
     }
     pub(crate) fn filtrar(&mut self, col: usize, op: Op, valor: String) {
@@ -233,7 +240,7 @@ impl AccessApp {
             .map(|(i, f)| (i, f.descricao()))
             .collect();
         let total_filtros = doc.filtros.len();
-        let ordenada = doc.ordem.as_ref().map_or(false, |(c, _)| *c == nome_col);
+        let ordenada = doc.ordem.iter().any(|(c, _)| c == &nome_col);
         let vs = if valor_sel.is_empty() {
             "(vazio)".to_string()
         } else {

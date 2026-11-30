@@ -443,7 +443,7 @@ impl AccessApp {
         let tabela = self.docs[index].name.clone();
         let ordem_col: Option<(usize, bool)> = self.docs[index]
             .ordem
-            .as_ref()
+            .first()
             .and_then(|(c, a)| data.cols.iter().position(|x| &x.0 == c).map(|i| (i, *a)));
         let cols_filtradas: Vec<bool> = {
             let d = &self.docs[index];
@@ -1139,7 +1139,7 @@ impl AccessApp {
 
     // ───────────── Helpers de Dados ─────────────
     fn recarregar_local(&mut self, data: &mut TableData, tabela: &str, index: usize) -> bool {
-        let (ordem_f, filtros_f): (Option<(String, bool)>, Vec<Condicao>) = {
+        let (ordem_f, filtros_f): (Vec<(String, bool)>, Vec<Condicao>) = {
             let d = &self.docs[index];
             (
                 d.ordem.clone(),
@@ -1154,7 +1154,7 @@ impl AccessApp {
             db.load_filtrado(
                 tabela,
                 true,
-                ordem_f.as_ref().map(|(c, a)| (c.as_str(), *a)),
+                &ordem_f,
                 &filtros_f,
             )
         });
@@ -1338,7 +1338,7 @@ impl AccessApp {
         texto: String,
     ) {
         let Some(db) = self.db.as_ref() else { return };
-        let (ordem_f, filtros_f): (Option<(String, bool)>, Vec<Condicao>) = {
+        let (ordem_f, filtros_f): (Vec<(String, bool)>, Vec<Condicao>) = {
             let d = &self.docs[self.active];
             (
                 d.ordem.clone(),
@@ -1386,7 +1386,7 @@ impl AccessApp {
                     if let Ok(d) = db.load_filtrado(
                         tabela,
                         true,
-                        ordem_f.as_ref().map(|(c, a)| (c.as_str(), *a)),
+                        &ordem_f,
                         &filtros_f,
                     ) {
                         *data = d;
@@ -1416,7 +1416,7 @@ impl AccessApp {
                             if let Ok(d) = db.load_filtrado(
                                 tabela,
                                 true,
-                                ordem_f.as_ref().map(|(c, a)| (c.as_str(), *a)),
+                                &ordem_f,
                                 &filtros_f,
                             ) {
                                 *data = d;

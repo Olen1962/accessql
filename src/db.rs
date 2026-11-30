@@ -1518,7 +1518,7 @@ impl Database {
     /// Lê uma tabela ou consulta para memória. Em tabelas lê também o `rowid`
     /// (necessário para editar); se não houver `rowid` fica só de leitura.
     pub(crate) fn load(&self, name: &str, tabela: bool) -> rusqlite::Result<TableData> {
-        self.load_filtrado(name, tabela, None, &[])
+        self.load_filtrado(name, tabela, &[], &[])
     }
 
     /// Como `load`, com ordenação (`coluna`, `ascendente`) e filtros opcionais.
@@ -1526,7 +1526,7 @@ impl Database {
         &self,
         name: &str,
         tabela: bool,
-        ordem: Option<(&str, bool)>,
+        ordem: &[(String, bool)],
         filtros: &[Condicao],
     ) -> rusqlite::Result<TableData> {
         if tabela {
@@ -1541,7 +1541,7 @@ impl Database {
         &self,
         name: &str,
         com_rowid: bool,
-        ordem: Option<(&str, bool)>,
+        ordem: &[(String, bool)],
         filtros: &[Condicao],
     ) -> rusqlite::Result<TableData> {
         let mut sql = if com_rowid {
@@ -1555,35 +1555,46 @@ impl Database {
             sql.push_str(" WHERE ");
             sql.push_str(&conds.join(" AND "));
         }
-        if let Some((col, asc)) = ordem {
+        if !ordem.is_empty() {
             // COLLATE NOCASE só para texto; para números, ordenar numericamente
-            let tipo = self
-                .conn
-                .prepare(&format!("PRAGMA table_info({})", quote(name)))
-                .ok()
-                .and_then(|mut st| {
-                    st.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(2)?)))
-                        .ok()
-                        .and_then(|rows| rows.filter_map(|r| r.ok()).find(|(n, _)| n == col).map(|(_, t)| t))
-                })
-                .unwrap_or_default();
-            let collate = if tipo.to_uppercase().contains("INT")
-                || tipo.to_uppercase().contains("REAL")
-                || tipo.to_uppercase().contains("NUM")
-                || tipo.to_uppercase().contains("FLOAT")
-                || tipo.to_uppercase().contains("DOUBLE")
-                || tipo.to_uppercase().contains("DEC")
-            {
-                String::new()
-            } else {
-                " COLLATE NOCASE".to_string()
-            };
-            sql.push_str(&format!(
-                " ORDER BY {}{} {}",
-                quote(col),
-                collate,
-                if asc { "ASC" } else { "DESC" }
-            ));
+            let mut ordem_sql = String::new();
+            for (col, asc) in ordem {
+                let tipo = self
+                    .conn
+                    .prepare(&format!("PRAGMA table_info({})", quote(name)))
+                    .ok()
+                    .and_then(|mut st| {
+                        st.query_map([], |r| Ok((r.get::<_, String>(1)?, r.get::<_, String>(2)?)))
+                            .ok()
+                            .and_then(|rows| {
+                                rows.filter_map(|r| r.ok())
+                                    .find(|(n, _)| n == col)
+                                    .map(|(_, t)| t)
+                            })
+                    })
+                    .unwrap_or_default();
+                let collate = if tipo.to_uppercase().contains("INT")
+                    || tipo.to_uppercase().contains("REAL")
+                    || tipo.to_uppercase().contains("NUM")
+                    || tipo.to_uppercase().contains("FLOAT")
+                    || tipo.to_uppercase().contains("DOUBLE")
+                    || tipo.to_uppercase().contains("DEC")
+                {
+                    String::new()
+                } else {
+                    " COLLATE NOCASE".to_string()
+                };
+                if !ordem_sql.is_empty() {
+                    ordem_sql.push_str(", ");
+                }
+                ordem_sql.push_str(&format!(
+                    "{}{} {}",
+                    quote(col),
+                    collate,
+                    if *asc { "ASC" } else { "DESC" }
+                ));
+            }
+            sql.push_str(&format!(" ORDER BY {}", ordem_sql));
         }
         let mut stmt = self.conn.prepare(&sql)?;
         let mut dados = ler(
