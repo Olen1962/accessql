@@ -161,7 +161,10 @@ Atualizada em 2026-11-25.
     -   [x] Validação do valor ao gravar (tipo do campo, obrigatório,
         datas, Sim/Não); também na colagem e na importação CSV
     -   [x] Largura das colunas ajustável com o rato (folha de dados)
-    -   [ ] Linha de totais
+    -   [x] Linha de totais
+        -   Botão «Linha de Totais» no ribbon (grupo Registos) activa/desativa
+        -   Linha extra no final da folha de dados com soma, média, mínimo, máximo
+            da coluna selecionada (quando numérica) e contagem de registos
     -   [x] Totais da coluna numa janela
     -   [ ] Ordenar por várias colunas
 -   **Vista Estrutura**

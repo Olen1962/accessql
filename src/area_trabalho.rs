@@ -465,6 +465,35 @@ impl AccessApp {
         let editable = data.editable && ncols > 0;
         let h = (ui.available_height() - 27.0).max(60.0);
 
+        // Cálculo dos totais para a coluna selecionada (se a linha de totais estiver ativa)
+        let totais: Option<(String, String, String, String, String)> = if self.totais_linha && ncols > 0 {
+            let col = self.sel.1.min(ncols - 1);
+            let valores: Vec<&str> = data.rows
+                .iter()
+                .filter_map(|r| r.get(col).map(|s| s.as_str()))
+                .collect();
+            let total = valores.len();
+            let preenchidos: Vec<&str> = valores.iter().copied().filter(|v| !v.trim().is_empty()).collect();
+            let nums: Vec<f64> = preenchidos.iter().filter_map(|v| v.trim().parse::<f64>().ok()).collect();
+            if !nums.is_empty() {
+                let soma: f64 = nums.iter().sum();
+                let min = nums.iter().cloned().fold(f64::INFINITY, f64::min);
+                let max = nums.iter().cloned().fold(f64::NEG_INFINITY, f64::max);
+                let media = soma / nums.len() as f64;
+                Some((
+                    format!("{}", total),
+                    format!("{:.2}", soma).replace('.', ","),
+                    format!("{:.2}", media).replace('.', ","),
+                    format!("{:.2}", min).replace('.', ","),
+                    format!("{:.2}", max).replace('.', ","),
+                ))
+            } else {
+                Some((format!("{}", total), String::new(), String::new(), String::new(), String::new()))
+            }
+        } else {
+            None
+        };
+
         let mut scroll_to_sel = std::mem::take(&mut self.scroll_sel);
         let digitando = a_escrever(ui.ctx());
         if self.edit.is_some() {
@@ -686,7 +715,7 @@ impl AccessApp {
                 .max_height(h)
                 .show_viewport(ui, |ui, vp| {
                     let width = data_w.max(ui.available_width());
-                    let grid_h = hh + rh * nlin as f32;
+                    let grid_h = hh + rh * nlin as f32 + if self.totais_linha { rh } else { 0.0 };
                     let (rect, resp) = ui.allocate_exact_size(
                         Vec2::new(width, grid_h.max(h)),
                         Sense {
@@ -784,7 +813,7 @@ impl AccessApp {
                                 p.rect_filled(cell.shrink(1.0), 0.0, rgb(0xFFF2A8));
                             }
                             p.with_clip_rect(cell.intersect(p.clip_rect())).text(
-                                Pos2::new(cx + 6.0, y + rh / 2.0),
+                            Pos2::new(cx + 6.0, y + rh / 2.0),
                                 Align2::LEFT_CENTER,
                                 &rows[ri][ci],
                                 FontId::proportional(13.0),
@@ -793,6 +822,61 @@ impl AccessApp {
                             cx += *w;
                         }
                     }
+                    // Linha de totais (quando ativada)
+                    if self.totais_linha && ncols > 0 {
+                        let ty_totais = o.y + hh + rh * nlin as f32;
+                        p.rect_filled(
+                            Rect::from_min_size(Pos2::new(o.x, ty_totais), Vec2::new(data_w, rh)),
+                            0.0,
+                            rgb(0xF0F0F0),
+                        );
+                        p.line_segment(
+                            [Pos2::new(o.x, ty_totais), Pos2::new(o.x + data_w, ty_totais)],
+                            Stroke::new(1.0_f32, GRID),
+                        );
+                        // Coluna da seta (esquerda)
+                        p.rect_filled(
+                            Rect::from_min_size(Pos2::new(o.x, ty_totais), Vec2::new(sw, rh)),
+                            0.0,
+                            rgb(0xE9E9E9),
+                        );
+                        p.text(
+                            Pos2::new(o.x + sw / 2.0, ty_totais + rh / 2.0 + 2.0),
+                            Align2::CENTER_CENTER,
+                            "Totais",
+                            FontId::proportional(12.0),
+                            rgb(0x555555),
+                        );
+                        // Valores de totais por coluna
+                        let mut cx = o.x + sw;
+                        for (ci, (_label, w)) in cols.iter().enumerate() {
+                            let valor = if ci == sel.1 {
+                                if let Some((t, soma, media, min, max)) = &totais {
+                                    if !soma.is_empty() {
+                                        format!("Soma={} Média={} Min={} Max={}", soma, media, min, max)
+                                    } else {
+                                        format!("N={}", t)
+                                    }
+                                } else {
+                                    String::new()
+                                }
+                            } else {
+                                String::new()
+                            };
+                            if !valor.is_empty() {
+                                p.text(
+                                    Pos2::new(cx + 6.0, ty_totais + rh / 2.0),
+                                    Align2::LEFT_CENTER,
+                                    &valor,
+                                    FontId::proportional(12.0),
+                                    rgb(0x2B5A9E),
+                                );
+                            }
+                            cx += *w;
+                            p.line_segment([Pos2::new(cx, ty_totais), Pos2::new(cx, ty_totais + rh)], line);
+                        }
+                    }
+
                     if ncols > 0 && nlin > 0 {
                         let cx = o.x + sw + cols.iter().take(sel.1).map(|c| c.1).sum::<f32>();
                         let cy = o.y + hh + rh * sel.0 as f32;

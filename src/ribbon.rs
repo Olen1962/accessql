@@ -199,6 +199,14 @@ impl AccessApp {
             if big_btn(ui, Icon::Badge("Σ", C_PURPLE), "Totais", false).clicked() {
                 self.totais_aberto = true;
             }
+            let btn_totais_linha = if self.totais_linha {
+                Icon::Badge("Σ", C_PURPLE)
+            } else {
+                Icon::Badge("Σ", C_GRAY)
+            };
+            if small_btn(ui, btn_totais_linha, "Linha de\nTotais", self.totais_linha).clicked() {
+                self.totais_linha = !self.totais_linha;
+            }
         });
         group(ui, "Localizar", |ui| {
             if big_btn(ui, Icon::Badge("L", C_BLUE), "Localizar", false).clicked() {
