@@ -60,7 +60,10 @@ Atualizada em 2026-11-25.
         -   Ctrl+End: último registo
         -   Setas: anterior / seguinte
         -   Ctrl+N: novo registo (linha «Novo»)
-    -   [ ] Selecionar
+    -   [x] Selecionar
+        -   Linhas: clique na coluna cinzenta (gutter) seleciona registo inteiro (`row_sel`)
+        -   Colunas: clique no cabeçalho de uma coluna seleciona/deseleciona a coluna inteira (`col_sel`)
+        -   Destaque visual: linha laranja, coluna azul-clara (células e cabeçalho)
 -   **Ribbon: Base**
     -   [x] Vista (alterna dados e estrutura; nas consultas, dados e
         SQL)

@@ -746,6 +746,16 @@ impl AccessApp {
                                 rgb(0x3A3A3A),
                             );
                         }
+                        // Destaque da coluna selecionada (inteira)
+                        if self.col_sel && sel.1 < cols.len() {
+                            let cx = o.x + sw + cols.iter().take(sel.1).map(|c| c.1).sum::<f32>();
+                            let cw = cols[sel.1].1;
+                            p.rect_filled(
+                                Rect::from_min_size(Pos2::new(cx, y), Vec2::new(cw, rh)),
+                                0.0,
+                                rgb(0xDCE8F7),
+                            );
+                        }
                         p.line_segment(
                             [Pos2::new(o.x, y + rh), Pos2::new(o.x + data_w, y + rh)],
                             line,
@@ -896,6 +906,13 @@ impl AccessApp {
                     let mut x = o.x + sw;
                     for (hi, (label, w)) in cols.iter().enumerate() {
                         let w = *w;
+                        if self.col_sel && hi == sel.1 {
+                            p.rect_filled(
+                                Rect::from_min_size(Pos2::new(x, ty), Vec2::new(w, hh)),
+                                0.0,
+                                rgb(0xA9C6E8),
+                            );
+                        }
                         if cols_filtradas.get(hi).copied().unwrap_or(false) {
                             p.rect_filled(
                                 Rect::from_min_size(Pos2::new(x, ty), Vec2::new(w, hh)),
@@ -1037,6 +1054,7 @@ impl AccessApp {
         }
         if let Some(ri) = gutter_hit {
             self.sel.0 = ri;
+            self.col_sel = false;
             if ri < nrows {
                 self.row_sel = true;
                 self.msg = "Registo selecionado: prima Delete ou use Registos → Eliminar".into();
@@ -1046,6 +1064,7 @@ impl AccessApp {
         }
         if let Some((ri, ci, dbl)) = hit {
             self.row_sel = false;
+            self.col_sel = false;
             self.sel = (ri, ci);
             if dbl && editable {
                 let ini = if ri < nrows {
@@ -1084,12 +1103,26 @@ impl AccessApp {
                 data.cols[hi].1 = (data.cols[hi].1 + delta).max(40.0);
             }
         }
+        let col_nome = if let Some((ci, _, _)) = header_hit {
+            Some(data.cols[ci].0.clone())
+        } else {
+            None
+        };
         self.docs[index].data = data;
         if let Some((ci, abrir, pos)) = header_hit {
             self.sel.1 = ci;
             self.row_sel = false;
             if abrir {
+                self.col_sel = false;
                 self.abrir_menu_coluna(ci, Pos2::new(pos.x, pos.y + 8.0));
+            } else {
+                // Clique simples no cabeçalho: alternar seleção de coluna
+                self.col_sel = !self.col_sel;
+                if self.col_sel {
+                    self.msg = format!("Coluna «{}» selecionada", col_nome.unwrap_or_default());
+                } else {
+                    self.msg = String::new();
+                }
             }
         }
         match menu_act {
