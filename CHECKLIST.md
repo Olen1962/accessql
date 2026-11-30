@@ -48,7 +48,8 @@ Atualizada em 2026-11-25.
     -   [x] Desfazer e Refazer: Ctrl+Z, Ctrl+Y (ou Ctrl+Shift+Z) e
         botões da barra de acesso rápido; cobrem células, registos
         criados e eliminados, colagens
-    -   [ ] Ctrl+; (data de hoje) e Ctrl+Shift+; (hora) (sugestão)
+    -   [x] Ctrl+Shift+D (data de hoje / Date) e Ctrl+T (hora / Time) na
+        folha de dados (nomes em inglês para facilitar I18n futura)
     -   [ ] Substituir
     -   [ ] Ir Para (primeiro, anterior, seguinte, último, novo)
     -   [ ] Selecionar

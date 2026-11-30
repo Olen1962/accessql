@@ -180,8 +180,14 @@ utilizador.
 -   O painel de navegação apresenta **Tabelas** e **Consultas**.
 -   As consultas guardadas são `VIEW`s do SQLite.
 -   Formulários e Relatórios estão fora da primeira versão. `ObjKind`
-    não deve incluir `Form` ou `Report`, nem devem existir vistas
-    `form_view`/`report_view`.
+    não deve incluir `Form` ou `Report` na interface ativa, nem devem
+    existir vistas `form_view`/`report_view` nesta versão.
+-   Quando forem implementados, as definições de formulários e
+    relatórios serão guardadas dentro do próprio ficheiro `.accsql`,
+    numa tabela de metadados interna (ex. `acssql_objects`), para que
+    uma cópia do ficheiro (`VACUUM INTO`) leve também esses objetos.
+    Não serão objetos SQLite normais (tabela/view): são definições de
+    interface armazenadas como texto (JSON) dentro da base de dados.
 -   Vistas disponíveis: Folha de Dados, Estrutura e SQL.
 
 ### 5.2. Ficheiros, arranque e gravação
@@ -193,8 +199,29 @@ utilizador.
 -   A abertura recusa ficheiros que não sejam bases SQLite.
 -   Não existe botão «Guardar»: o SQLite grava cada alteração
     imediatamente.
--   «Guardar Cópia Como» usa `VACUUM INTO`.
+-   «Guardar Cópia Como» usa `VACUUM INTO` e copia **todo** o conteúdo
+    do ficheiro `.accsql`: tabelas, dados, consultas (`VIEW`), índices,
+    gatilhos, relações e, quando existirem, as definições de
+    formulários e relatórios guardadas nas tabelas de metadados internas.
 -   «Compactar e Reparar» combina `VACUUM` com `integrity_check`.
+
+#### 5.2.1. Objetos de interface dentro do `.accsql` (futuro)
+
+Formulários e relatórios não são dados de negócio nem consultas SQL:
+são definições de interface (quais campos mostram, de onde vêm, layout,
+etc.). Para que um ficheiro `.accsql` copie ou transfira esses objetos
+entre máquinas, as respetivas definições devem viver dentro do próprio
+ficheiro SQLite.
+
+-   As definições serão armazenadas numa tabela de metadados interna
+    (ex. `acssql_objects`), com colunas como `nome`, `tipo` (`'form'`,
+    `'report'`), `definicao` (texto/JSON), `criado_em` e `atualizado_em`.
+-   Esta tabela é criada automaticamente ao criar ou abrir uma base de
+    dados, se ainda não existir.
+-   Como é uma tabela SQLite normal, `VACUUM INTO` já a inclui na cópia;
+    não é necessário alterar a rotina de cópia nem de compactação.
+-   O painel de navegação poderá listar esses objetos em grupos
+    «Formulários» e «Relatórios» quando as tabelas existirem.
 
 ### 5.3. Separadores e mudança de vista
 

@@ -12,6 +12,7 @@ use eframe::egui::{
     Ui, Vec2,
 };
 use rusqlite::types::Value;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Default)]
 struct Teclas {
@@ -32,6 +33,8 @@ struct Teclas {
     desfazer: bool,
     refazer: bool,
     typed: String,
+    data_hoje: bool,
+    hora: bool,
 }
 
 /// Rect do tab ancorado com o índice dado, se existir.
@@ -499,6 +502,12 @@ impl AccessApp {
                 t.backspace = i.key_pressed(egui::Key::Backspace);
                 t.acima = i.modifiers.command
                     && (i.key_pressed(egui::Key::Quote) || i.key_pressed(egui::Key::Minus));
+                // Ctrl+Shift+D -> Data   (Date; nome em inglês para facilitar I18n)
+                t.data_hoje = i.modifiers.command
+                    && i.modifiers.shift
+                    && i.key_pressed(egui::Key::D);
+                // Ctrl+T -> Hora   (Time; nome em inglês para facilitar I18n)
+                t.hora = i.modifiers.command && i.key_pressed(egui::Key::T);
                 t.desfazer =
                     i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::Z);
                 t.refazer = i.modifiers.command
@@ -602,6 +611,24 @@ impl AccessApp {
                     self.msg = "Não há nenhum registo acima".into();
                 } else if let Some(v) = data.rows.get(r - 1).and_then(|row| row.get(c)).cloned() {
                     commit = Some((r, c, v, false));
+                }
+            } else if t.data_hoje || t.hora {
+                let (r, c) = self.sel;
+                let (data, hora) = agora();
+                let valor = if t.data_hoje { data } else { hora };
+                if editable {
+                    if r < nrows {
+                        commit = Some((r, c, valor, false));
+                    } else {
+                        self.row_sel = false;
+                        self.edit = Some(Edicao {
+                            row: r,
+                            col: c,
+                            texto: valor,
+                            foco: true,
+                        });
+                        scroll_to_sel = true;
+                    }
                 }
             } else if t.desfazer {
                 menu_act = Some(5);
@@ -1561,4 +1588,36 @@ impl AccessApp {
             name
         ));
     }
+}
+
+/// Data e hora atual (AAAA-MM-DD e HH:MM:SS), sem dependências externas.
+fn agora() -> (String, String) {
+    let ok = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+    let total_secs = ok.as_secs() as i64;
+    let dias = total_secs / 86400;
+    let resto = total_secs % 86400;
+    let (ano, mes, dia) = civil_from_days(dias);
+    let horas = (resto / 3600) as u32;
+    let minutos = ((resto % 3600) / 60) as u32;
+    let segundos = resto % 60;
+    (
+        format!("{:04}-{:02}-{:02}", ano, mes, dia),
+        format!("{:02}:{:02}:{:02}", horas, minutos, segundos),
+    )
+}
+
+/// Converte dias desde 1970-01-01 em (ano, mês, dia).
+/// Algoritmo de Howard Hinnant (civil_from_days), sem dependências externas.
+fn civil_from_days(z: i64) -> (i32, u32, u32) {
+    let z = z + 719468;
+    let era = if z >= 0 { z } else { z - 146096 } / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    (y as i32, m as u32, d as u32)
 } // FIM DO IMPL ACCESSAPP
