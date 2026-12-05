@@ -195,24 +195,20 @@ impl AccessApp {
                         let (rect, resp) =
                             ui.allocate_exact_size(Vec2::new(w, 24.0), Sense::click());
                         let top = Rounding {
-                            nw: 3.0,
-                            ne: 3.0,
+                            nw: 8.0,
+                            ne: 8.0,
                             sw: 0.0,
                             se: 0.0,
                         };
                         let p = ui.painter().clone();
                         if sel {
-                            p.rect_filled(rect, top, Color32::WHITE);
-                            p.rect_stroke(rect, top, Stroke::new(1.0_f32, RIBBON_LINE));
-                        } else {
+                            // o separador ativo funde-se com a vista branca
+                            p.rect_filled(rect, top, VIEW_BG);
+                        } else if resp.hovered() {
                             p.rect_filled(
-                                rect.shrink2(Vec2::new(0.0, 2.0)),
-                                top,
-                                if resp.hovered() {
-                                    rgb(0xE6EEF9)
-                                } else {
-                                    rgb(0xD3DFF0)
-                                },
+                                rect.shrink2(Vec2::new(0.0, 3.0)),
+                                Rounding::same(7.0),
+                                Color32::from_black_alpha(0x12),
                             );
                         }
                         draw_icon(
@@ -228,7 +224,7 @@ impl AccessApp {
                             Align2::LEFT_CENTER,
                             &d.name,
                             FontId::proportional(12.5),
-                            Color32::BLACK,
+                            TEXT,
                         );
                         if sel {
                             let cr = Rect::from_center_size(
@@ -236,10 +232,13 @@ impl AccessApp {
                                 Vec2::splat(14.0),
                             );
                             let cresp = ui.interact(cr, ui.id().with(("close", i)), Sense::click());
+                            if cresp.hovered() {
+                                p.circle_filled(cr.center(), 8.0, Color32::from_black_alpha(0x14));
+                            }
                             let col = if cresp.hovered() {
-                                ACCENT
+                                C_RED
                             } else {
-                                rgb(0x6A7A94)
+                                MUTED
                             };
                             p.line_segment(
                                 [
@@ -512,6 +511,9 @@ impl AccessApp {
         {
             let cols = &data.cols;
             let rows = &data.rows;
+            let legendas = &data.legendas;
+            let descricoes = &data.descricoes;
+            let alinh = &data.alinhamentos;
             let mostrar_linhas = self.mostrar_linhas;
             egui::ScrollArea::both()
                 .auto_shrink([false, false])
@@ -536,8 +538,25 @@ impl AccessApp {
                     p.rect_filled(
                         Rect::from_min_size(o, Vec2::new(sw, gb - o.y)),
                         0.0,
-                        rgb(0xE9E9E9),
+                        SHEET_SELECTOR,
                     );
+                    // linhas alternadas (zebra)
+                    {
+                        let zf = (((vp.min.y - hh) / rh).floor().max(0.0)) as usize;
+                        let zl = ((((vp.max.y - hh) / rh).ceil().max(0.0)) as usize + 1).min(nlin);
+                        for zi in zf..zl {
+                            if zi % 2 == 1 && zi != sel.0 {
+                                p.rect_filled(
+                                    Rect::from_min_size(
+                                        Pos2::new(o.x + sw, o.y + hh + rh * zi as f32),
+                                        Vec2::new(data_w - sw, rh),
+                                    ),
+                                    0.0,
+                                    SHEET_ALT,
+                                );
+                            }
+                        }
+                    }
                     let mut x = o.x + sw;
                     for (_, w) in cols.iter() {
                         x += *w;
@@ -548,11 +567,7 @@ impl AccessApp {
                     for ri in first..last {
                         let y = o.y + hh + rh * ri as f32;
                         if ri == sel.0 {
-                            let cor = if row_sel {
-                                rgb(0xF2B84B)
-                            } else {
-                                rgb(0xC9D7EA)
-                            };
+                            let cor = if row_sel { SHEET_ROWSEL } else { SHEET_SEL };
                             p.rect_filled(
                                 Rect::from_min_size(Pos2::new(o.x, y), Vec2::new(sw, rh)),
                                 0.0,
@@ -565,7 +580,7 @@ impl AccessApp {
                                         Vec2::new(data_w - sw - extra, rh),
                                     ),
                                     0.0,
-                                    rgb(0xDCE8F7),
+                                    SHEET_ROWSEL_FILL,
                                 );
                             }
                             tri(
@@ -575,7 +590,7 @@ impl AccessApp {
                                     Pos2::new(o.x + 7.0, y + rh - 5.0),
                                     Pos2::new(o.x + 14.0, y + rh / 2.0),
                                 ],
-                                rgb(0x3A3A3A),
+                                if row_sel { Color32::WHITE } else { ACCENT_DARK },
                             );
                         }
                         p.line_segment(
@@ -588,14 +603,14 @@ impl AccessApp {
                                 Align2::CENTER_CENTER,
                                 "*",
                                 FontId::proportional(14.0),
-                                rgb(0x555555),
+                                MUTED,
                             );
                             p.text(
                                 Pos2::new(o.x + sw + 6.0, y + rh / 2.0),
                                 Align2::LEFT_CENTER,
                                 "(Novo)",
                                 FontId::proportional(13.0),
-                                rgb(0x8A8A8A),
+                                MUTED_LIGHT,
                             );
                             continue;
                         }
@@ -605,12 +620,17 @@ impl AccessApp {
                             if !termo.is_empty() && rows[ri][ci].to_lowercase().contains(&termo) {
                                 p.rect_filled(cell.shrink(1.0), 0.0, rgb(0xFFF2A8));
                             }
+                            let (ax, al) = match alinh.get(ci).copied().unwrap_or(0) {
+                                2 => (cx + *w / 2.0, Align2::CENTER_CENTER),
+                                3 => (cx + *w - 6.0, Align2::RIGHT_CENTER),
+                                _ => (cx + 6.0, Align2::LEFT_CENTER),
+                            };
                             p.with_clip_rect(cell.intersect(p.clip_rect())).text(
-                                Pos2::new(cx + 6.0, y + rh / 2.0),
-                                Align2::LEFT_CENTER,
+                                Pos2::new(ax, y + rh / 2.0),
+                                al,
                                 &rows[ri][ci],
                                 FontId::proportional(13.0),
-                                Color32::BLACK,
+                                TEXT,
                             );
                             cx += *w;
                         }
@@ -630,7 +650,7 @@ impl AccessApp {
                             p.rect_stroke(
                                 cell.shrink(0.5),
                                 0.0,
-                                Stroke::new(2.0_f32, Color32::BLACK),
+                                Stroke::new(2.0_f32, CELL_BORDER),
                             );
                         }
                     }
@@ -691,7 +711,7 @@ impl AccessApp {
                             p.rect_stroke(
                                 ecell.shrink(0.5),
                                 0.0,
-                                Stroke::new(2.0_f32, Color32::BLACK),
+                                Stroke::new(2.0_f32, CELL_BORDER),
                             );
                             let (enter, tab, esc) = ui.input(|i| {
                                 (
@@ -718,12 +738,12 @@ impl AccessApp {
                     p.rect_filled(
                         Rect::from_min_size(Pos2::new(o.x, ty), Vec2::new(data_w, hh)),
                         0.0,
-                        rgb(0xF2F2F2),
+                        SHEET_HEAD,
                     );
                     p.rect_filled(
                         Rect::from_min_size(Pos2::new(o.x, ty), Vec2::new(sw, hh)),
                         0.0,
-                        rgb(0xE9E9E9),
+                        SHEET_SELECTOR,
                     );
                     let mut x = o.x + sw;
                     for (hi, (label, w)) in cols.iter().enumerate() {
@@ -732,16 +752,37 @@ impl AccessApp {
                             p.rect_filled(
                                 Rect::from_min_size(Pos2::new(x, ty), Vec2::new(w, hh)),
                                 0.0,
-                                rgb(0xFBE3B0),
+                                FILTER_TINT,
                             );
                         }
-                        p.text(
+                        let rotulo: &str = match legendas.get(hi) {
+                            Some(l) if !l.is_empty() => l.as_str(),
+                            _ => label.as_str(),
+                        };
+                        p.with_clip_rect(
+                            Rect::from_min_size(Pos2::new(x, ty), Vec2::new((w - 4.0).max(0.0), hh))
+                                .intersect(p.clip_rect()),
+                        )
+                        .text(
                             Pos2::new(x + 6.0, ty + hh / 2.0),
                             Align2::LEFT_CENTER,
-                            label,
+                            rotulo,
                             FontId::proportional(13.0),
-                            Color32::BLACK,
+                            TEXT,
                         );
+                        if let Some(d) = descricoes.get(hi).filter(|d| !d.is_empty()) {
+                            let cab = Rect::from_min_size(Pos2::new(x, ty), Vec2::new(w, hh));
+                            if let Some(hp) = ui.ctx().input(|i| i.pointer.hover_pos()) {
+                                // só se nenhuma janela/menu estiver por cima do rato
+                                let livre = ui
+                                    .ctx()
+                                    .layer_id_at(hp)
+                                    .map_or(true, |l| l == ui.layer_id());
+                                if livre && cab.contains(hp) && ui.clip_rect().contains(hp) {
+                                    desenhar_dica(ui.ctx(), hp, d);
+                                }
+                            }
+                        }
                         if let Some((oc, asc)) = ordem_col {
                             if oc == hi {
                                 let c = Pos2::new(x + w - 25.0, ty + hh / 2.0);
@@ -758,10 +799,10 @@ impl AccessApp {
                                         Pos2::new(c.x, c.y + 3.0),
                                     ]
                                 };
-                                tri(&p, pts, rgb(0x2B5A9E));
+                                tri(&p, pts, ACCENT_DARK);
                             }
                         }
-                        down_arrow(&p, Pos2::new(x + w - 11.0, ty + hh / 2.0), rgb(0x6A6A6A));
+                        down_arrow(&p, Pos2::new(x + w - 11.0, ty + hh / 2.0), MUTED_LIGHT);
                         x += w;
                         p.line_segment([Pos2::new(x, ty), Pos2::new(x, ty + hh)], line);
                     }
@@ -784,16 +825,16 @@ impl AccessApp {
                             Align2::LEFT_CENTER,
                             "Nova coluna",
                             FontId::proportional(13.0),
-                            rgb(0x5A7FB5),
+                            ACCENT_DARK,
                         );
                     }
                     p.line_segment(
                         [Pos2::new(o.x + sw, ty), Pos2::new(o.x + sw, ty + hh)],
-                        Stroke::new(1.0_f32, rgb(0xB4B4B4)),
+                        Stroke::new(1.0_f32, SHEET_HEAD_LINE),
                     );
                     p.line_segment(
                         [Pos2::new(o.x, ty + hh), Pos2::new(o.x + data_w, ty + hh)],
-                        Stroke::new(1.0_f32, rgb(0xB4B4B4)),
+                        Stroke::new(1.0_f32, SHEET_HEAD_LINE),
                     );
                     let localizar = |pos: Pos2| -> Option<(usize, Option<usize>)> {
                         if pos.y <= ty + hh {
@@ -1338,9 +1379,9 @@ impl AccessApp {
 
     pub(crate) fn record_bar(&mut self, ui: &mut Ui, total: usize, novo: bool) {
         let max = if novo { total } else { total.saturating_sub(1) };
-        Frame::none()
-            .fill(rgb(0xF0F0F0))
-            .inner_margin(Margin::symmetric(6.0, 3.0))
+        let barra = Frame::none()
+            .fill(WINDOW_BG)
+            .inner_margin(Margin::symmetric(8.0, 3.0))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
@@ -1353,8 +1394,8 @@ impl AccessApp {
                         self.sel.0 = self.sel.0.saturating_sub(1);
                     }
                     Frame::none()
-                        .fill(Color32::WHITE)
-                        .stroke(Stroke::new(1.0_f32, rgb(0xA0A0A0)))
+                        .fill(rgb(0xEFEFF2))
+                        .rounding(Rounding::same(6.0))
                         .inner_margin(Margin::symmetric(8.0, 1.0))
                         .show(ui, |ui| {
                             ui.label(
@@ -1385,9 +1426,9 @@ impl AccessApp {
                         .get(self.active)
                         .map_or((0, false), |d| (d.filtros.len(), d.filtro_ativo));
                     let (rotulo, cor) = if n_filtros > 0 && ligado {
-                        ("Filtrado", rgb(0xB45F06))
+                        ("Filtrado", C_ORANGE)
                     } else {
-                        ("Sem Filtro", rgb(0x555555))
+                        ("Sem Filtro", MUTED)
                     };
                     if ui
                         .add_enabled(
@@ -1418,6 +1459,13 @@ impl AccessApp {
                     }
                 });
             });
+        ui.painter().line_segment(
+            [
+                barra.response.rect.left_top(),
+                barra.response.rect.right_top(),
+            ],
+            Stroke::new(1.0_f32, DIVIDER),
+        );
     }
 
     // Placeholder para janelas flutuantes (pode copiar lógica de datasheet se precisar)
@@ -1428,3 +1476,41 @@ impl AccessApp {
         ));
     }
 } // FIM DO IMPL ACCESSAPP
+
+/// Dica de ferramentas desenhada à mão (camada superior), usada na descrição
+/// dos campos: a dica automática do egui não dispara no cabeçalho desenhado
+/// à mão da folha de dados.
+fn desenhar_dica(ctx: &egui::Context, pos: Pos2, texto: &str) {
+    let mut t: String = texto.chars().take(120).collect();
+    if texto.chars().count() > 120 {
+        t.push('…');
+    }
+    let painter = ctx.layer_painter(egui::LayerId::new(
+        egui::Order::Tooltip,
+        egui::Id::new("dica_cabecalho"),
+    ));
+    let fonte = FontId::proportional(12.5);
+    let tam = painter
+        .layout_no_wrap(t.clone(), fonte.clone(), TEXT)
+        .size()
+        + Vec2::new(16.0, 10.0);
+    let tela = ctx.screen_rect();
+    let mut min = pos + Vec2::new(12.0, 20.0);
+    if min.x + tam.x > tela.right() - 4.0 {
+        min.x = (tela.right() - 4.0 - tam.x).max(tela.left());
+    }
+    if min.y + tam.y > tela.bottom() - 4.0 {
+        min.y = (pos.y - tam.y - 8.0).max(tela.top());
+    }
+    let r = Rect::from_min_size(min, tam);
+    painter.rect_filled(r.translate(Vec2::new(0.0, 2.0)), 6.0, Color32::from_black_alpha(30));
+    painter.rect_filled(r, 6.0, VIEW_BG);
+    painter.rect_stroke(r, 6.0, Stroke::new(1.0_f32, BORDER));
+    painter.text(
+        r.min + Vec2::new(8.0, 5.0),
+        Align2::LEFT_TOP,
+        t,
+        fonte,
+        TEXT,
+    );
+}

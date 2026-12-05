@@ -19,17 +19,18 @@ impl AccessApp {
         let (rect, resp) =
             ui.allocate_exact_size(Vec2::new(ui.available_width(), 29.0), Sense::click());
         let p = ui.painter();
+        let pilula = rect.shrink2(Vec2::new(8.0, 1.0));
         if selected {
-            p.rect_filled(rect, 0.0, rgb(0xFFE08A));
+            p.rect_filled(pilula, 7.0, ACCENT_TINT);
         } else if resp.hovered() {
-            p.rect_filled(rect, 0.0, rgb(0xE3ECF8));
+            p.rect_filled(pilula, 7.0, Color32::from_black_alpha(0x12));
         }
         p.text(
             Pos2::new(rect.left() + 22.0, rect.center().y),
             Align2::LEFT_CENTER,
             text,
             FontId::proportional(13.5),
-            TEXT,
+            if selected { ACCENT_DARK } else { TEXT },
         );
         resp
     }
@@ -50,7 +51,7 @@ impl AccessApp {
         egui::SidePanel::left("bs")
             .exact_width(215.0)
             .resizable(false)
-            .frame(Frame::none().fill(rgb(0xF4F7FB)))
+            .frame(Frame::none().fill(NAV_BG))
             .show(ctx, |ui| {
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
                 ui.add_space(8.0);
@@ -62,9 +63,9 @@ impl AccessApp {
                     c,
                     13.0,
                     if resp.hovered() {
-                        rgb(0x7FA6DE)
+                        ACCENT_HOVER
                     } else {
-                        rgb(0x5B8BC9)
+                        ACCENT
                     },
                 );
                 let w = Stroke::new(2.0_f32, Color32::WHITE);
@@ -117,7 +118,7 @@ impl AccessApp {
                     Stroke::new(1.0_f32, RIBBON_LINE),
                 );
             });
-        egui::CentralPanel::default().frame(Frame::none().fill(Color32::WHITE).inner_margin(Margin::same(28.0))).show(ctx, |ui| {
+        egui::CentralPanel::default().frame(Frame::none().fill(WINDOW_BG).inner_margin(Margin::same(28.0))).show(ctx, |ui| {
             match self.bs_page {
                 0 => {
                     let titulo = if self.db.is_some() { format!("Informações sobre {}", self.db_path) } else { "Informações".to_string() };
@@ -125,7 +126,7 @@ impl AccessApp {
                     ui.separator();
                     ui.add_space(8.0);
                     if self.db.is_none() {
-                        ui.label(RichText::new("Nenhuma base de dados aberta.").color(rgb(0x5A6B85)));
+                        ui.label(RichText::new("Nenhuma base de dados aberta.").color(MUTED));
                     } else {
                         let caminho = self.db_file.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| "Em memória (não fica guardada)".into());
                         let tamanho = self
@@ -138,7 +139,7 @@ impl AccessApp {
                         let n_con = self.nav.get(1).map_or(0, |g| g.items.len());
                         ui.horizontal_top(|ui| {
                             ui.vertical(|ui| {
-                                if card(ui, Icon::Badge("C", C_GREEN), "Compactar e Reparar", "Verifica a integridade e reduz o tamanho do ficheiro da base de dados.").clicked() {
+                                if card(ui, Icon::Compact, "Compactar e Reparar", "Verifica a integridade e reduz o tamanho do ficheiro da base de dados.").clicked() {
                                     self.compactar_bd();
                                 }
                             });
@@ -155,7 +156,7 @@ impl AccessApp {
                                         ("Consultas:", n_con.to_string()),
                                         ("Motor de dados:", format!("SQLite {}", rusqlite::version())),
                                     ] {
-                                        ui.label(RichText::new(k).color(rgb(0x5A6B85)));
+                                        ui.label(RichText::new(k).color(MUTED));
                                         ui.label(v);
                                         ui.end_row();
                                     }
@@ -173,7 +174,7 @@ impl AccessApp {
                     ui.separator();
                     ui.add_space(8.0);
                     if self.recentes.is_empty() {
-                        ui.label(RichText::new("Ainda não abriu nenhuma base de dados.").color(rgb(0x5A6B85)));
+                        ui.label(RichText::new("Ainda não abriu nenhuma base de dados.").color(MUTED));
                     } else {
                         let lista = self.recentes.clone();
                         let mut abrir = None;

@@ -1,9 +1,9 @@
 use crate::{
     db::{Condicao, Database, TableData},
     icones::*,
-    tema::*,
+    tema::aplicar_estilo,
 };
-use eframe::egui::{self, FontId, Pos2, Rect, Stroke};
+use eframe::egui::{self, Pos2, Rect};
 use std::path::PathBuf;
 
 #[derive(Clone, Copy, PartialEq)]
@@ -19,9 +19,9 @@ impl ObjKind {
         match self {
             ObjKind::Table => Icon::Table,
             ObjKind::Query => Icon::Query,
-            ObjKind::Sql => Icon::Badge("S", C_BLUE),
-            ObjKind::Design => Icon::Badge("E", C_GREEN),
-            ObjKind::QueryDesign => Icon::Badge("QD", C_PURPLE),
+            ObjKind::Sql => Icon::Sql,
+            ObjKind::Design => Icon::Design,
+            ObjKind::QueryDesign => Icon::QueryDesign,
         }
     }
 }
@@ -152,19 +152,7 @@ pub(crate) struct AccessApp {
 
 impl AccessApp {
     pub(crate) fn new(cc: &eframe::CreationContext<'_>) -> Self {
-        let mut style = (*cc.egui_ctx.style()).clone();
-        style.visuals = egui::Visuals::light();
-        style
-            .text_styles
-            .insert(egui::TextStyle::Body, FontId::proportional(13.0));
-        style
-            .text_styles
-            .insert(egui::TextStyle::Button, FontId::proportional(13.0));
-        style.visuals.widgets.hovered.weak_bg_fill = HOVER_FILL;
-        style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, HOVER_LINE);
-        style.visuals.widgets.active.weak_bg_fill = PRESS_FILL;
-        style.visuals.selection.bg_fill = rgb(0xCFE0F7);
-        cc.egui_ctx.set_style(style);
+        aplicar_estilo(&cc.egui_ctx);
         let recentes = crate::recentes::carregar();
         let bs_page = if recentes.is_empty() { 2 } else { 1 };
         let mut app = Self {

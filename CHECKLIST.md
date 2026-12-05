@@ -1,247 +1,425 @@
-# AccesSQL: lista de funcionalidades
+# CHECKLIST — AccesSQL
 
-Legenda: `[x]` feito · `[ ]` por fazer · «(escrito, por testar)» =
-código entregue, ainda sem confirmação na interface.\
-Atualizada em 2026-11-25.
+> Fonte única de tarefas, estados e prioridades. O contexto permanente
+> está em `PROJETO.md`. Atualizar no fim de cada sessão.
 
--   **Ficheiro (backstage)**
-    -   [x] Novo (base de dados vazia `.accsql`, escolha de nome e
-        pasta)
-    -   [x] Abrir (recusa ficheiros que não sejam SQLite, com mensagem
-        clara)
-    -   [x] Recentes (lista guardada em
-        `~/.config/accessql/recentes.txt`)
-    -   [x] Informações (nome, caminho, tamanho, tabelas, consultas,
-        versão do SQLite)
-    -   [x] Compactar e Reparar (`integrity_check` + `VACUUM`)
-    -   [x] Guardar Cópia Como (`VACUUM INTO`)
-    -   [x] Fechar Base de Dados
-    -   [x] Sair
-    -   [x] Gravação automática (não há «Guardar»: cada alteração fica
-        logo gravada)
-    -   [x] Base de demonstração removida: não era funcional (dados em
-        memória que não ficavam guardados)
-    -   [x] Removidos `Database::demo()`, `abrir_demo()`, o cartão do
-        backstage e `dados_exemplo.rs`
-    -   [ ] Guardar Script / Abrir Script (`.sql`) (ideia, a decidir)
--   **Editar e teclado**
-    -   [x] Copiar (Ctrl+C) uma célula ou um registo inteiro (separado
-        por tabuladores)
-    -   [x] Cortar (Ctrl+X)
-    -   [x] Colar (Ctrl+V) numa célula
-    -   [x] Colar vários campos e vários registos (da grelha ou de uma
-        folha de cálculo), com numeração automática
-    -   [x] Ctrl+' copia o valor da célula de cima (na grelha e durante
-        a edição)
-    -   [x] F2 universal (célula, nome do campo, nome de tabela ou
-        consulta)
-    -   [x] Delete limpa a célula; Backspace abre a edição vazia
-    -   [x] Setas, Ctrl+setas, Home, End, PgUp, PgDn
-    -   [x] Backspace e setas nas caixas de texto (correção do método de
-        entrada do X11)
-    -   [x] Zoom do teclado do egui desativado (conflitava com o
-        apóstrofo em teclados portugueses)
-    -   [x] Ctrl + roda do rato aumenta/diminui a escala de toda a
-        interface (0,5× a 2,5×, em passos de 5%; para baixo aumenta,
-        para cima diminui)
-    -   [ ] Confirmar acentos (ç, ã, é) depois da correção do teclado
-    -   [x] Desfazer e Refazer: Ctrl+Z, Ctrl+Y (ou Ctrl+Shift+Z) e
-        botões da barra de acesso rápido; cobrem células, registos
-        criados e eliminados, colagens
-    -   [ ] Ctrl+; (data de hoje) e Ctrl+Shift+; (hora) (sugestão)
-    -   [ ] Substituir
-    -   [ ] Ir Para (primeiro, anterior, seguinte, último, novo)
-    -   [ ] Selecionar
--   **Ribbon: Base**
-    -   [x] Vista (alterna dados e estrutura; nas consultas, dados e
-        SQL)
-    -   [x] Ordenar e Filtrar: Filtro, Ascendente, Descendente, Remover
-        Ordenação, Seleção, Remover Filtros, Alternar Filtro
-    -   [x] Registos: Novo, Eliminar (com confirmação), Atualizar Tudo
-    -   [x] Localizar (foca a caixa «Procurar»)
-    -   [x] Botões Cortar e Copiar do ribbon ligados
-    -   [x] «Colar» do ribbon retirado: o egui não deixa ler a área de
-        transferência, só funciona com Ctrl+V
-    -   [ ] Ordenar e Filtrar: Avançadas
-    -   [x] Registos: «Totais» ligado (janela com contagem, soma, média,
-        mínimo e máximo da coluna selecionada); Ortografia e Mais
-        retirados
-    -   [x] Pincel de Formatos retirado
-    -   [x] Grupo Formatação de Texto retirado
--   **Ribbon: Criar**
-    -   [x] Estrutura da Tabela (desenhador de tabelas novas)
-    -   [x] Tabela (SQL) (abre o modelo `CREATE TABLE`)
-    -   [x] Consulta SQL
-    -   [x] Grupos sem função retirados (Modelos, Formulários,
-        Relatórios, Macros)
--   **Ribbon: Dados Externos**
-    -   [x] Importar CSV
-    -   [x] Exportar CSV
-    -   [x] Grupos sem função retirados (Excel, Outlook, XML, HTML,
-        Word)
--   **Ribbon: Ferramentas de Bases de Dados**
-    -   [x] Compactar e Reparar
-    -   [x] Relações: janela com as chaves estrangeiras (tabela, campo,
-        a que se refere, ao eliminar, ao atualizar), interruptor da
-        integridade referencial e «Verificar integridade»
-    -   [x] Índices: janela para ver, criar (únicos ou não, vários
-        campos) e eliminar os índices de uma tabela
-    -   [x] Botões sem função retirados (Macro, Documentador,
-        Analisador, Mover Dados)
--   **Ribbon: Folha de Dados (separador contextual)**
-    -   [x] Novo Campo, Renomear Campo e Eliminar Campo abrem a Vista
-        Estrutura já posicionada no campo selecionado; botões
-        decorativos retirados
-    -   [x] Tipo de Dados: combo na Vista Estrutura (criar e alterar
-        campos)
-    -   [x] Validação: tipos e `NOT NULL` ao gravar/colar/importar;
-        `UNIQUE`, `CHECK` e `DEFAULT` tratados pelo SQLite (os três
-        também se definem na estrutura; mensagens de erro traduzidas)
--   **Barra de acesso rápido e janela**
-    -   [x] Título e identidade AccesSQL na janela
-    -   [x] Aspeto Office 2007--2010 mantido
-    -   [x] Botões Desfazer e Refazer ligados; «Guardar» retirado (a
-        gravação é automática)
-    -   [x] Botão de ajuda «?» removido (botões sem função real não
-        ficam)
--   **Painel de navegação**
-    -   [x] Tabelas e Consultas lidas do catálogo da base de dados
-    -   [x] Caixa «Procurar...» a filtrar a lista
-    -   [x] Abrir por duplo clique
-    -   [x] Menu de contexto: Abrir, Vista Estrutura, Vista SQL, Mudar o
-        Nome (F2), Duplicar (Ctrl+D)
-    -   [x] Um só separador por objeto (a mudança de vista troca o modo
-        no mesmo separador)
-    -   [x] Eliminar tabela ou consulta (Delete ou botão direito), com
-        confirmação; recusa eliminar tabelas referidas por relações;
-        avisa das consultas que as usam (implementado; falta teste
-        manual)
-    -   [x] Duplicar tabela ou consulta (Ctrl+D ou menu de contexto;
-        copia estrutura, dados, índices e gatilhos)
-    -   [ ] Agrupar ou ocultar objetos
--   **Folha de dados**
-    -   [x] Ver tabelas e consultas
-    -   [x] Editar células (duplo clique, F2 ou escrever)
-    -   [x] Linha `(Novo)` com numeração automática
-    -   [x] Seletor de registo (coluna cinzenta)
-    -   [x] Eliminar registo (Delete, botão direito ou ribbon), com
-        confirmação
-    -   [x] Barra de registos (navegação e «N de M»)
-    -   [x] Só as linhas visíveis são desenhadas; cabeçalho fixo
-    -   [x] Ordenar (seta do cabeçalho, ribbon, menu) com indicador ▲ ▼
-    -   [x] Filtrar: igual, diferente, contém, não contém; remover;
-        alternar
-    -   [x] Filtrar por seleção e excluir seleção (botão direito)
-    -   [x] Procurar com realce das células encontradas
-    -   [x] Validação do valor ao gravar (tipo do campo, obrigatório,
-        datas, Sim/Não); também na colagem e na importação CSV
-    -   [x] Largura das colunas ajustável com o rato (folha de dados)
-    -   [ ] Linha de totais
-    -   [x] Totais da coluna numa janela
-    -   [ ] Ordenar por várias colunas
--   **Vista Estrutura**
-    -   [x] Ver os campos (tipo, obrigatório, valor por omissão, chave
-        primária)
-    -   [x] Ver a definição SQL original
-    -   [x] Criar tabelas novas
-    -   [x] Acrescentar, renomear e eliminar campos
-    -   [x] Mudar o tipo, a obrigatoriedade ou o valor por omissão de um
-        campo existente: botão «Alterar» na Vista Estrutura; recriação
-        da tabela numa transação, com cópia dos dados, índices,
-        gatilhos, relações e vistas preservados (3 testes unitários)
-    -   [x] `UNIQUE`/`CHECK` por campo e `AUTOINCREMENT` ao criar
-        tabelas; restrições de tabela `UNIQUE (...)`/`CHECK (...)` numa
-        caixa de texto
-    -   [x] Preservação de `UNIQUE`/`CHECK`/`AUTOINCREMENT` (por campo e
-        de tabela) ao alterar campos existentes (4 testes unitários
-        novos)
-    -   [x] Indicar chaves estrangeiras (coluna «Refere a») ao criar
-        tabelas e ao acrescentar um campo; ver as que já existem
-    -   [x] Criar e eliminar índices (pela janela Índices, em
-        Ferramentas de Bases de Dados; implementado; falta teste manual)
--   **Vista SQL e consultas**
-    -   [x] Editor com F5 ou Ctrl+Enter
-    -   [x] Scripts com várias instruções
-    -   [x] Resultados em grelha (máximo 100 000 linhas), erros por
-        instrução
-    -   [x] Guardar como Consulta (`VIEW`), reabrir, editar e substituir
-    -   [x] Mudar o nome de uma consulta
-    -   [x] Exportar o resultado (pelo Exportar CSV)
-    -   [ ] Realce de sintaxe
-    -   [ ] Histórico de consultas
-    -   [ ] Consultas de ação guardadas (o SQLite não as suporta; seria
-        por scripts)
--   **Importar e exportar CSV**
-    -   [x] Deteção do separador (`;` `,` tabulador `|`) e da
-        codificação (UTF-8 ou Windows-1252)
-    -   [x] Pré-visualização antes de importar
-    -   [x] Importar para tabela nova (tipos INTEGER, REAL, TEXT
-        inferidos)
-    -   [x] Importar para tabela existente (por nome do cabeçalho ou por
-        posição)
-    -   [x] Importação numa só transação (se uma linha falhar, nada é
-        gravado)
-    -   [x] Exportar o que está no separador, com ordenação e filtros
-    -   [x] Opções: separador, cabeçalho, UTF-8 com BOM para o Excel
--   **Projeto, código e git**
-    -   [x] Repositório no GitHub (público) com histórico limpo
-    -   [x] `PROJETO.md` para retomar sessões
-    -   [x] `.gitignore` (`target/`, `*.accsql`)
-    -   [x] Tags `passo1` a `passo6`
-    -   [x] Etiquetar o `passo6b` e o `passo7a`
-    -   [x] Limpar os avisos do compilador (`cargo check` sem avisos;
-        `id_source` → `id_salt`, imports e código morto removidos)
-    -   [x] Passo 7: limpar o ribbon e os menus (retirar tudo o que não
-        tenha função)
-    -   [x] Testes automáticos: 5 de validação e 8 em `db.rs`
-        (metadados, alteração de campos, nulos, relações,
-        UNIQUE/CHECK/AUTOINCREMENT e parser) --- `cargo test`: 13/13
--   **Identidade, licença e distribuição**
-    -   [x] Ícone próprio no lugar do «A» vermelho: cilindro de base de
-        dados azul desenhado em código (`Icon::Logo` na barra de acesso
-        rápido)
-    -   [x] Nome mantido como «AccesSQL» por decisão: está consolidado
-        no repositório e na configuração; a distinção face ao Access
-        faz-se pelo ícone e pela nota de não afiliação no README
-    -   [x] Licença GPL-3.0-or-later (`LICENSE`, texto oficial)
-    -   [x] `README.md` com descrição, compilação na FreeBSD e nota de
-        não afiliação à Microsoft
-    -   [x] Lista dos avisos de direitos de autor das bibliotecas (no
-        README)
-    -   [x] Compilação em modo release verificada
-        (`cargo build --release --locked`; binário FreeBSD x86-64 em
-        `target/release/accessql`)
--   **Fora do âmbito desta versão**
-    -   Formulários e Relatórios (ver nota abaixo)
-    -   Macros e código
-    -   Importação de Excel, Outlook, XML, HTML e Word
-    -   Servidores de bases de dados (só SQLite local)
-    -   Utilizadores, contas e ligação à rede
+## Legenda
 
-------------------------------------------------------------------------
+-   `[ ]` por fazer
+-   `[w]` escrito, ainda **não compilado**
+-   `[c]` compila (`cargo check` limpo), ainda **não testado**
+-   `[x]` testado à mão ou por teste automático, e com commit
+-   `(!)` bloqueado ou a precisar de decisão (ver «Decisões pendentes»)
 
-## Nota --- Formulários (futuro)
+Regras: uma tarefa só passa a `[x]` com commit feito. Um passo novo
+começa num ramo próprio (`git checkout -b passo-NN`). Cada tarefa nova
+inclui, quando possível, um teste unitário em `validacao.rs` ou num
+módulo `tests`.
 
-Apesar de os formulários terem ficado inicialmente fora do âmbito, após
-coerência nos itens atuais (QBE, relações, filtros, ordenação, totais)
-será tentado implementá-los. Manter esta nota como referência para a
-próxima fase do projeto.
+**Princípio do roteiro:** copiar o que o produto de referência *faz*, não
+o seu nome, aspeto, ícones ou textos. Nada disto aparece na interface.
 
-------------------------------------------------------------------------
+---
 
-## Registo da atualização --- 2026-11-29
+## 0. Já concluído (passos 1–10)
 
--   QBE: construtor visual de consultas completo (tabelas, joins por
-    arrastar, campos, critérios, agrupamento, ordenação, execução e
-    guardar como VIEW).
--   Auto-criação de joins com base nas relações (foreign keys) existentes.
--   Janela «Relações»: criar e eliminar relações com integridade
-    referencial, ON DELETE e ON UPDATE.
--   Vistas Estrutura: combos para ON DELETE/ON UPDATE nas chaves
-    estrangeiras.
--   Filtros numéricos para colunas REAL/INTEGER (sem CAST AS TEXT).
--   Ordenação numérica para colunas REAL/INTEGER.
--   Largura de colunas ajustável com o rato (folha de dados).
--   Parser SQL → QBE para abrir consultas existentes em Vista Estrutura.
--   Janela maximizada ao abrir; caixa «Adicionar Tabela» automática.
--   `cargo test`: 16/16 a passar.
+-   [x] Camada SQLite, criar/abrir/fechar, recentes, guardar cópia,
+        compactar e reparar
+-   [x] Folha de dados: edição, registo `(Novo)`, eliminar, atualizar,
+        copiar/colar/cortar, Ctrl+', zoom global
+-   [x] Desfazer/refazer agrupado por operação (200 passos)
+-   [x] Ordenação, filtros acumulados, menu da coluna, procura
+-   [x] Validação de tipo e obrigatoriedade (edição, colagem, CSV)
+-   [x] Importação e exportação CSV (deteção de separador e codificação)
+-   [x] Vista Estrutura: criar tabelas, alterar/eliminar/renomear campos
+        preservando restrições, UNIQUE/CHECK/AUTOINCREMENT
+-   [x] Relações (consulta, ligar/desligar integridade), Índices, Totais
+-   [x] Vista SQL, executar scripts, guardar como consulta (`VIEW`)
+-   [x] Renomear, duplicar e eliminar tabelas e consultas
+-   [x] Identidade, licença GPL-3.0-or-later, `README.md`
+
+## 1. Em curso / por validar
+
+-   [w] **Visual GTK4/Adwaita** em 10 ficheiros (`tema`, `widgets`,
+        `icones`, `ribbon`, `area_trabalho`, `estado`, `backstage`,
+        `consulta`, `eliminar_obj`, `estrutura`)
+    -   [ ] `cargo check --locked` sem erros nem avisos
+    -   [ ] `cargo run`: rever ribbon, separadores, folha de dados,
+            backstage e diálogos
+    -   [ ] Testar teclado no X11 (Backspace, setas, `ç`, `ã`)
+    -   [ ] Adaptar `navegacao.rs` e `status.rs` (por receber)
+    -   [ ] Decidir se se mantém a barra de título do sistema ou se se
+            passa a decoração própria (requer `main.rs`)
+-   [~] **Consulta por desenho (QBE)** existe em `qbe.rs`
+    -   [ ] Inventariar o que faz e o que falta (fase 3)
+    -   [ ] Documentar em `PROJETO.md` 5.13
+-   [~] **Janelas flutuantes** (`destak.rs`): incompleto, não expor
+    -   [ ] Terminar ou remover (ver UI-08)
+-   [ ] Repetir `cargo test --locked` (16 testes) e `cargo build
+        --release` depois do visual
+
+---
+
+## Fase 1 — Tabelas e campos
+
+Alicerce de tudo o resto. Depende da decisão DEC-01 (metadados).
+
+### 1.1 Tipos de dados
+
+Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
+
+-   [c] TAB-01 Criar `_accsql_campos` e a camada de leitura/gravação
+        (`meta.rs`, ligada a `db.rs`) — passo 11
+    -   [x] `mod meta;` em `main.rs`
+    -   [x] `cargo check --locked` sem erros nem avisos
+    -   [x] `cargo test --locked`: 30/30 (10 testes novos em `meta.rs`)
+    -   [ ] Teste manual: abrir uma base existente, criar/renomear/
+            duplicar/eliminar tabela e campo, e confirmar que `_accsql_*`
+            não aparece no painel de navegação
+    -   [ ] Retirar `#![allow(dead_code)]` de `meta.rs` quando a Vista
+            Estrutura usar `PropCampo` (TAB-20)
+-   [ ] TAB-02 Texto curto (1–255 caracteres) → `TEXT` + tamanho validado
+-   [ ] TAB-03 Texto longo → `TEXT`
+-   [ ] TAB-04 Número: Byte, Inteiro, Inteiro longo, Simples, Duplo,
+        Decimal → `INTEGER`/`REAL`, com limites validados
+-   [ ] TAB-05 Data/Hora (data, hora, data e hora) → `TEXT` ISO 8601
+-   [ ] TAB-06 Moeda `(!)` DEC-02
+-   [ ] TAB-07 Numeração automática (sequencial, aleatória) → já existe
+        a sequencial (`INTEGER PRIMARY KEY AUTOINCREMENT`)
+-   [ ] TAB-08 Sim/Não → `INTEGER` 0/1 com `CHECK`, apresentado como
+        caixa de verificação na folha de dados
+-   [ ] TAB-09 Hiperligação → `TEXT`; abrir no navegador com Ctrl+clique
+-   [ ] TAB-10 Anexo (vários ficheiros por registo) → tabela auxiliar
+        `_accsql_anexos` com `BLOB`
+-   [ ] TAB-11 Objeto/imagem (um `BLOB`) com pré-visualização
+-   [ ] TAB-12 Campo calculado → coluna gerada do SQLite
+        (`GENERATED ALWAYS AS (...)`), só de leitura
+-   [ ] TAB-13 Campo de pesquisa (lista de valores ou tabela/consulta)
+        → relação + definição em `_accsql_campos`
+
+### 1.2 Propriedades de campo (painel inferior da Vista Estrutura)
+
+-   [w] TAB-20 Painel de propriedades do campo selecionado (passo 12:
+        só mostra as propriedades que já têm efeito; as outras entram
+        quando houver onde as aplicar)
+    -   [ ] `cargo check --locked` sem erros nem avisos
+    -   [ ] `cargo test --locked` (3 testes novos em `meta.rs`)
+    -   [ ] Teste manual: Vista Estrutura de uma tabela existente →
+            selecionar campo → definir legenda, descrição e alinhamento →
+            «Aplicar propriedades» → abrir a Folha de Dados
+    -   [ ] Teste manual: renomear/eliminar o campo e confirmar que a
+            legenda acompanha/desaparece; fechar e reabrir a base de dados
+-   [ ] TAB-21 Tamanho / precisão / casas decimais
+-   [ ] TAB-22 Formato de apresentação (número, moeda, percentagem, data
+        curta/longa/hora, Sim/Não, maiúsculas/minúsculas)
+-   [ ] TAB-23 Máscara de entrada (ex.: `000-000-000`, `>L<LL`)
+-   [w] TAB-24 Legenda (nome apresentado no cabeçalho)
+-   [ ] TAB-25 Valor predefinido (com expressões: `Data()`, `Agora()`)
+-   [ ] TAB-26 Regra de validação e texto de validação (`CHECK` + mensagem)
+-   [ ] TAB-27 Necessário / permitir comprimento zero
+-   [ ] TAB-28 Indexado: não / sim com duplicados / sim sem duplicados
+-   [w] TAB-29 Descrição do campo (dica no cabeçalho da folha de dados)
+-   [w] TAB-30 Alinhamento do texto (automático, esquerda, centro,
+        direita)
+-   [ ] TAB-31 Validação (5.7) a ler as propriedades novas
+
+### 1.3 Estrutura da tabela
+
+-   [ ] TAB-40 Chave primária: definir/remover a partir da estrutura em
+        tabelas existentes (recriar tabela)
+-   [ ] TAB-41 Chave composta pela interface em tabelas existentes
+-   [ ] TAB-42 Reordenar campos (arrastar)
+-   [ ] TAB-43 Inserir campo entre campos existentes
+-   [ ] TAB-44 Índices múltiplos pela Vista Estrutura (hoje só na janela
+        «Índices»)
+-   [ ] TAB-45 Propriedades da tabela (descrição, filtro e ordem por
+        omissão, validação ao nível da tabela)
+-   [ ] TAB-46 Criar tabela a partir de modelos (contactos, tarefas,
+        etc.)
+-   [w] TAB-47 Tabelas de sistema (`_accsql_*`) escondidas do painel de
+        navegação e nomes reservados recusados (feito em `db.rs`, passo 11)
+
+---
+
+## Fase 2 — Folha de dados
+
+-   [ ] FD-01 Caixas de verificação para Sim/Não
+-   [ ] FD-02 Seletor de data (calendário) nos campos Data/Hora
+-   [ ] FD-03 Lista pendente nos campos de pesquisa
+-   [ ] FD-04 Imagens e anexos na célula
+-   [ ] FD-05 Subfolhas de dados (expandir um registo para ver os
+        registos relacionados)
+-   [ ] FD-06 Ocultar / mostrar colunas
+-   [ ] FD-07 Fixar (congelar) colunas
+-   [ ] FD-08 Largura das colunas e altura das linhas ajustáveis e
+        guardadas por objeto
+-   [ ] FD-09 Ajuste automático da largura (duplo clique no limite)
+-   [ ] FD-10 Mover colunas (arrastar cabeçalhos)
+-   [ ] FD-11 Ordenação por vários campos
+-   [ ] FD-12 Filtro por seleção (já), por formulário e filtro avançado
+-   [ ] FD-13 Localizar e substituir (campo atual/todos, parte do campo,
+        maiúsculas)
+-   [ ] FD-14 Linha de totais (soma, média, contagem, mín., máx.) no fim
+        da folha, por coluna
+-   [ ] FD-15 Formatação condicional
+-   [ ] FD-16 Folha de dados virtualizada para tabelas grandes
+        (> 100 000 linhas) sem carregar tudo em memória
+-   [ ] FD-17 Selecionar vários registos/colunas, copiar e eliminar em
+        bloco
+-   [ ] FD-18 Navegação por registo (primeiro, anterior, seguinte,
+        último, ir para n.º)
+-   [ ] FD-19 Estilo: alternar linhas, cor de grelha, tamanho de letra
+        por folha
+
+---
+
+## Fase 3 — Consultas
+
+### 3.1 Consulta por desenho (QBE)
+
+-   [~] CON-01 Inventário do que `qbe.rs` já faz `(!)` receber o ficheiro
+-   [ ] CON-02 Critérios por campo e linha «ou»
+-   [ ] CON-03 Operadores: `Como`, `Entre … E …`, `Em (…)`, `É Nulo`,
+        `Não …`
+-   [ ] CON-04 Campos calculados (`Nome: expressão`)
+-   [ ] CON-05 Mostrar/ocultar campo, ordenação por campo
+-   [ ] CON-06 Totais: agrupar por, soma, média, contagem, mín., máx.,
+        primeiro, último, expressão, onde
+-   [ ] CON-07 Parâmetros (`[Introduza a data]`) com diálogo
+-   [ ] CON-08 Primeiros N / percentagem
+-   [ ] CON-09 Tipos de junção: interna, externa esquerda/direita
+        (SQLite: simulada com `UNION` quando faltar)
+-   [ ] CON-10 Consultas de ação: criação de tabela, acréscimo,
+        atualização, eliminação (com confirmação e contagem)
+-   [ ] CON-11 Referência cruzada
+-   [ ] CON-12 União
+-   [ ] CON-13 Assistentes: duplicados, registos sem correspondência
+-   [ ] CON-14 Lista de campos de cada tabela, duplo clique para
+        acrescentar
+-   [ ] CON-15 Alternar QBE ↔ SQL sem perder o desenho (quando possível)
+
+### 3.2 Linguagem de expressões e funções
+
+SQLite não tem as funções habituais; registam-se como funções escalares
+no `rusqlite` (`create_scalar_function`).
+
+-   [ ] CON-20 Texto: `Esquerda`, `Direita`, `Meio`, `Comp`, `Maiusc`,
+        `Minusc`, `Aparar`, `Substituir`, `Formatar`
+-   [ ] CON-21 Data: `Data`, `Agora`, `Ano`, `Mes`, `Dia`, `DifData`,
+        `SomaData`, `NomeDoMes`
+-   [ ] CON-22 Lógicas: `SeImed` (IIf), `Nz`, `ÉNulo`
+-   [ ] CON-23 Números: `Arred`, `Int`, `Abs`, `Aleatório`
+-   [ ] CON-24 Agregações de domínio: `DContar`, `DSoma`, `DMédia`,
+        `DPesquisar`
+-   [ ] CON-25 Construtor de expressões (janela com campos e funções)
+-   [ ] CON-26 Tradução da sintaxe das expressões para SQLite
+
+### 3.3 Consultas guardadas
+
+-   [ ] CON-30 Resultado editável quando a consulta é de uma só tabela
+-   [ ] CON-31 Propriedades da consulta (ordem, filtro, nomes das
+        colunas)
+-   [ ] CON-32 Consultas de ação guardadas como objeto (não são `VIEW`:
+        guardar em `_accsql_objetos`) `(!)` DEC-03
+-   [ ] CON-33 Dependências: avisar ao renomear/eliminar tabelas e
+        campos usados (já avisa na eliminação)
+
+---
+
+## Fase 4 — Relações e integridade
+
+-   [ ] REL-01 Janela de relações **gráfica** (tabelas como caixas,
+        linhas entre campos)
+-   [ ] REL-02 Criar relação arrastando campo para campo (recria a
+        tabela do lado «filho»)
+-   [ ] REL-03 Editar relação: integridade referencial, atualização e
+        eliminação em cascata (`ON UPDATE`/`ON DELETE`)
+-   [ ] REL-04 Relação um-para-muitos / um-para-um / muitos-para-muitos
+        (tabela de junção) com indicação visual (1 e ∞)
+-   [ ] REL-05 Tipo de junção por omissão guardado na relação
+-   [ ] REL-06 Guardar a disposição do diagrama em `_accsql_objetos`
+-   [ ] REL-07 Relatório de relações
+-   [ ] REL-08 Tabelas relacionadas: criar registos «filho» a partir da
+        subfolha
+
+---
+
+## Fase 5 — Formulários
+
+Novo `ObjKind::Form`; definição em JSON em `_accsql_objetos`.
+
+-   [ ] FRM-01 Grupo «Formulários» no painel de navegação
+-   [ ] FRM-02 Criar formulário a partir de uma tabela/consulta
+        (assistente: campos, disposição, título)
+-   [ ] FRM-03 Vista Formulário (introduzir/editar dados)
+-   [ ] FRM-04 Vista Estrutura (arrastar controlos, alinhar, ajustar
+        ao grelha, estender/encolher, ordem de tabulação)
+-   [ ] FRM-05 Vista Disposição (ajustar mantendo dados visíveis)
+-   [ ] FRM-06 Controlos: etiqueta, caixa de texto, caixa de verificação,
+        botão, caixa de combinação, caixa de listagem, grupo de opções,
+        imagem, linha/retângulo, separador de páginas
+-   [ ] FRM-07 Subformulário/subfolha ligado por campos mestre/filho
+-   [ ] FRM-08 Tipos: coluna única, tabular, contínuo, folha de dados,
+        dividido
+-   [ ] FRM-09 Painel de propriedades (formato, dados, eventos, outras)
+-   [ ] FRM-10 Origem do registo, filtro e ordem do formulário
+-   [ ] FRM-11 Navegação entre registos, novo, eliminar, localizar
+-   [ ] FRM-12 Controlos calculados (`=[Preco]*[Qtd]`)
+-   [ ] FRM-13 Cabeçalho/rodapé do formulário
+-   [ ] FRM-14 Formulário de navegação (separadores) e formulário de
+        arranque da base de dados
+-   [ ] FRM-15 Validação com as propriedades do campo (TAB-26)
+
+---
+
+## Fase 6 — Relatórios
+
+Novo `ObjKind::Report`.
+
+-   [ ] RPT-01 Grupo «Relatórios» no painel de navegação
+-   [ ] RPT-02 Assistente de relatório (campos, agrupamento, ordenação,
+        totais, disposição)
+-   [ ] RPT-03 Vista Relatório e **Pré-visualização de impressão**
+-   [ ] RPT-04 Vista Estrutura com secções: cabeçalho/rodapé do
+        relatório, da página, de grupo, detalhe
+-   [ ] RPT-05 Agrupamento e ordenação (até 10 níveis)
+-   [ ] RPT-06 Totais por grupo e totais gerais (soma, média, contagem,
+        percentagem do total)
+-   [ ] RPT-07 Numeração de página e data/hora (`Pagina`, `Paginas`)
+-   [ ] RPT-08 Etiquetas (várias colunas por página)
+-   [ ] RPT-09 Sub-relatórios
+-   [ ] RPT-10 Imprimir (CUPS no FreeBSD) e exportar para **PDF**
+-   [ ] RPT-11 Tamanho de papel, margens, orientação, colunas
+-   [ ] RPT-12 Gráficos simples (barras, linhas, circular)
+
+---
+
+## Fase 7 — Macros e automação
+
+-   [ ] MAC-01 Decidir o modelo de automação `(!)` DEC-04
+-   [ ] MAC-02 Objeto «Macro»: lista de ações com argumentos e condições
+-   [ ] MAC-03 Ações base: abrir/fechar objeto, ir para registo, definir
+        valor, executar consulta, mostrar mensagem, importar/exportar,
+        imprimir
+-   [ ] MAC-04 Eventos de formulário e controlo: ao abrir, ao fechar, ao
+        clicar, antes/depois de atualizar, ao mudar de registo
+-   [ ] MAC-05 Macro de arranque (executa ao abrir a base de dados)
+-   [ ] MAC-06 Macros de dados (disparadores) → gatilhos SQLite
+-   [ ] MAC-07 Depuração: passo a passo e registo de erros
+-   [ ] MAC-08 Módulos de código (linguagem do utilizador) `(!)` DEC-04
+
+---
+
+## Fase 8 — Interface e navegação
+
+-   [ ] UI-01 Painel de navegação: agrupar por tipo, por data de
+        criação/alteração, por tabela, categorias personalizadas
+-   [ ] UI-02 Pesquisa no painel de navegação (já existe `nav_filter`;
+        rever)
+-   [ ] UI-03 Mostrar/ocultar objetos de sistema e escondidos
+-   [ ] UI-04 Barra de acesso rápido personalizável
+-   [ ] UI-05 Ribbon contextual por tipo de objeto (formulário,
+        relatório, consulta)
+-   [ ] UI-06 Janela de propriedades reutilizável (formulários,
+        relatórios, tabelas)
+-   [ ] UI-07 Lista de campos reutilizável (arrastar campos)
+-   [ ] UI-08 Documentos em separadores **ou** janelas sobrepostas
+        (opção do utilizador); terminar `destak.rs` ou removê-lo
+-   [ ] UI-09 Atalhos de teclado documentados (ecrã de ajuda)
+-   [ ] UI-10 Opções da aplicação (tema claro/escuro, fonte, idioma,
+        pasta por omissão, abrir último ficheiro)
+-   [ ] UI-11 Tema escuro (as cores de `tema.rs` passam de `const` a
+        valores por tema) `(!)` DEC-05
+-   [ ] UI-12 Barra de estado: vista ativa, n.º de registos, filtro,
+        zoom
+-   [ ] UI-13 Estado vazio com texto de ajuda e ações rápidas
+-   [ ] UI-14 Mensagens de erro e confirmação uniformes e em português
+-   [ ] UI-15 Acessibilidade: tamanho de letra, contraste, navegação
+        completa por teclado
+
+---
+
+## Fase 9 — Dados externos e ferramentas
+
+-   [ ] EXT-01 Importar/exportar Excel (`.xlsx`) `(!)` DEC-06
+-   [ ] EXT-02 Importar texto de largura fixa; exportar para texto
+-   [ ] EXT-03 Importar/exportar XML e JSON
+-   [ ] EXT-04 Importar objetos de outra `.accsql` (tabelas, consultas,
+        formulários, relatórios)
+-   [ ] EXT-05 Tabelas ligadas (outra base SQLite via `ATTACH`),
+        atualizar ligações
+-   [ ] EXT-06 Importar de outras bases (SQLite genérico, dump SQL)
+-   [ ] EXT-07 Exportar para PDF (tabelas, consultas, relatórios)
+-   [ ] EXT-08 Copiar de segurança com data no nome
+-   [ ] EXT-09 Analisador de tabelas (sugestão de normalização)
+-   [ ] EXT-10 Documentador (relatório da estrutura da base de dados)
+-   [ ] EXT-11 Dependências de objetos
+-   [ ] EXT-12 Palavra-passe / cifra da base de dados `(!)` DEC-07
+-   [ ] EXT-13 Dividir base de dados (dados / interface)
+-   [ ] EXT-14 Verificar e reparar com relatório detalhado
+
+---
+
+## Fase 10 — Qualidade e distribuição
+
+-   [ ] QA-01 Testes unitários por módulo (alvo: ≥ 80 testes)
+-   [ ] QA-02 Testes de integração com bases `.accsql` de exemplo
+-   [ ] QA-03 Bases de exemplo (sem referências a produtos de terceiros)
+-   [ ] QA-04 Desempenho: abrir tabela com 1 milhão de linhas
+-   [ ] QA-05 Integração contínua local (`cargo fmt`, `clippy`, `test`)
+-   [ ] QA-06 Pacote FreeBSD (`pkg`) e ficheiro `.desktop`
+-   [ ] QA-07 Build para Linux (AppImage ou pacote)
+-   [ ] QA-08 Manual do utilizador em português
+-   [ ] QA-09 Revisão final: nenhuma referência a produtos de terceiros
+        na interface, `README.md` e exemplos
+-   [ ] QA-10 Versão 1.0 e tag
+
+---
+
+## Decisões pendentes
+
+-   **DEC-01 Metadados.** Proposta em `PROJETO.md` 5.14: tabelas
+    `_accsql_campos` e `_accsql_objetos` dentro do `.accsql`. Falta
+    confirmar o esquema e a política de migração.
+-   **DEC-02 Moeda.** `INTEGER` em unidades de 1/10 000 (sem erros de
+    arredondamento) ou `REAL`? Proposta: `INTEGER`.
+-   **DEC-03 Consultas de ação.** Não são `VIEW`; guardar o SQL em
+    `_accsql_objetos` com um tipo próprio.
+-   **DEC-04 Automação.** Macros por ações (sem código) são o mínimo.
+    Para módulos de código escolher uma linguagem embebida
+    (por exemplo Rhai, em Rust puro) ou ficar só com macros.
+-   **DEC-05 Tema escuro.** Fazer agora (refatorar `tema.rs`) ou depois
+    das fases 1–3?
+-   **DEC-06 Excel.** Dependência nova (`calamine` para ler,
+    `rust_xlsxwriter` para escrever) ou ficar só com CSV?
+-   **DEC-07 Cifra.** SQLCipher exige outro build do SQLite; avaliar se
+    compensa.
+
+## Ordem de trabalho sugerida
+
+1.  Compilar e validar o visual (secção 1).
+2.  **TAB-01 + DEC-01:** metadados `_accsql_campos`. É o alicerce de
+    formatos, legendas, validações, pesquisas e formulários.
+3.  **TAB-20 a TAB-31:** painel de propriedades na Vista Estrutura.
+4.  **TAB-02 a TAB-13:** tipos de dados e apresentação na folha
+    (FD-01 a FD-03).
+5.  **FD-05 a FD-14:** subfolhas, colunas, totais e localizar/substituir.
+6.  **CON-01 a CON-09:** completar a consulta por desenho.
+7.  **REL-01 a REL-04:** relações gráficas.
+8.  Fases 5 e 6 (formulários e relatórios), por esta ordem.
+9.  Fases 7 a 10.
+
+## Registo de sessões (resumo)
+
+-   **2026-12-02:** roteiro criado a partir do âmbito de paridade
+    funcional; visual Adwaita escrito (por compilar); toque de cor no
+    ribbon.
+-   **2026-12-02 (passo 11):** `meta.rs` novo (tabela `_accsql_campos`,
+    `PropCampo`, manutenção ao renomear/eliminar/duplicar); `db.rs`
+    alterado (campo `conn` visível ao crate, tabelas de sistema
+    escondidas, nomes reservados). 30/30 testes, a validar à mão.
+-   **2026-12-03 (passo 12):** painel «Propriedades do campo» na Vista
+    Estrutura (legenda, descrição, alinhamento) e efeito na folha de
+    dados; `TableData` ganha `legendas`, `descricoes`, `alinhamentos`.
+    Alterados: `meta.rs`, `db.rs`, `area_trabalho.rs`, `estrutura.rs`.
+    Por compilar e testar.

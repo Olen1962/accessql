@@ -1,6 +1,6 @@
 //! Eliminar tabelas e consultas, com confirmação e proteção das relações.
 
-use crate::estado::*;
+use crate::{estado::*, tema::DESTRUCTIVE};
 use eframe::egui::{self, Align2, Color32, RichText, Vec2};
 
 /// Pedido de eliminação de uma tabela ou consulta, à espera de confirmação.
@@ -88,7 +88,7 @@ impl AccessApp {
             .show(ctx, |ui| {
                 ui.set_max_width(440.0);
                 if let Some(b) = &e.bloqueio {
-                    ui.colored_label(Color32::from_rgb(0xB0, 0x00, 0x20), b.clone());
+                    ui.colored_label(DESTRUCTIVE, b.clone());
                     ui.add_space(8.0);
                     if ui.button("Fechar").clicked() {
                         acao = Some(false);
@@ -111,7 +111,7 @@ impl AccessApp {
                     ui.weak("Se quiser uma cópia de segurança, use Ficheiro → Guardar Cópia Como antes de eliminar.");
                     ui.add_space(8.0);
                     ui.horizontal(|ui| {
-                        let b = egui::Button::new(RichText::new("Eliminar").color(Color32::WHITE)).fill(Color32::from_rgb(0xB0, 0x20, 0x20));
+                        let b = egui::Button::new(RichText::new("Eliminar").color(Color32::WHITE)).fill(DESTRUCTIVE);
                         if ui.add(b).clicked() {
                             acao = Some(true);
                         }

@@ -14,6 +14,7 @@ mod ficheiro;
 mod filtros;
 mod icones;
 mod indices;
+mod meta;
 mod navegacao;
 mod qbe;
 mod recentes;

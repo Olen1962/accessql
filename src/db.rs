@@ -3,6 +3,7 @@
 use rusqlite::{
     params, params_from_iter, types::Value, types::ValueRef, Connection, OpenFlags, Row, Statement,
 };
+use crate::meta::nome_reservado;
 use std::{collections::HashMap, path::Path};
 
 /// Conteúdo de uma tabela ou consulta já carregado em memória.
@@ -21,6 +22,12 @@ pub(crate) struct TableData {
     pub(crate) editable: bool,
     /// `true` se o resultado foi cortado por ter demasiadas linhas.
     pub(crate) truncado: bool,
+    /// Legenda de cada coluna (vazio = usar o nome do campo). Só em tabelas.
+    pub(crate) legendas: Vec<String>,
+    /// Descrição de cada coluna (dica no cabeçalho). Só em tabelas.
+    pub(crate) descricoes: Vec<String>,
+    /// Alinhamento de cada coluna: 0 automático, 1 esquerda, 2 centro, 3 direita.
+    pub(crate) alinhamentos: Vec<u8>,
 }
 
 /// Um campo (coluna) de uma tabela, tal como aparece na Vista Estrutura.
@@ -81,7 +88,8 @@ pub(crate) struct ResultadoSql {
 }
 
 pub(crate) struct Database {
-    conn: Connection,
+    /// Visível ao crate para `meta.rs` (metadados dos campos).
+    pub(crate) conn: Connection,
 }
 
 /// Escapa um identificador SQL: "nome" (aspas duplicadas dentro do nome).
@@ -265,6 +273,9 @@ fn ler(
         rowids,
         editable: com_rowid,
         truncado,
+        legendas: Vec::new(),
+        descricoes: Vec::new(),
+        alinhamentos: Vec::new(),
     })
 }
 
@@ -1501,6 +1512,7 @@ impl Database {
         let mut stmt = self.conn.prepare(
             "SELECT name FROM sqlite_master \
              WHERE type = ?1 AND name NOT LIKE 'sqlite_%' \
+             AND name NOT LIKE '\\_accsql\\_%' ESCAPE '\\' \
              ORDER BY name COLLATE NOCASE",
         )?;
         let it = stmt.query_map([tipo], |r| r.get::<_, String>(0))?;
@@ -1609,6 +1621,24 @@ impl Database {
                     .map(|(n, _)| achar(n).map(|c| c.obrigatorio).unwrap_or(false))
                     .collect();
             }
+            // Propriedades de apresentação (legenda, descrição, alinhamento).
+            let props = self.props_tabela(name).unwrap_or_default();
+            let prop = |n: &str| props.get(&n.to_lowercase());
+            dados.legendas = dados
+                .cols
+                .iter()
+                .map(|(n, _)| prop(n).map(|p| p.legenda.clone()).unwrap_or_default())
+                .collect();
+            dados.descricoes = dados
+                .cols
+                .iter()
+                .map(|(n, _)| prop(n).map(|p| p.descricao.clone()).unwrap_or_default())
+                .collect();
+            dados.alinhamentos = dados
+                .cols
+                .iter()
+                .map(|(n, _)| prop(n).map(|p| p.alinhamento_codigo()).unwrap_or(0))
+                .collect();
         }
         Ok(dados)
     }
@@ -1833,6 +1863,9 @@ impl Database {
         if nome.is_empty() {
             return Err("Indique um nome para a tabela".into());
         }
+        if nome_reservado(nome) {
+            return Err("Os nomes que começam por «_accsql_» estão reservados ao sistema".into());
+        }
         if campos.is_empty() {
             return Err("A tabela precisa de pelo menos um campo".into());
         }
@@ -1923,12 +1956,16 @@ impl Database {
             quote(de),
             quote(para)
         );
-        self.conn.execute_batch(&sql).map_err(traduz)
+        self.conn.execute_batch(&sql).map_err(traduz)?;
+        let _ = self.meta_renomear_campo(tabela, de, para);
+        Ok(())
     }
 
     pub(crate) fn eliminar_campo(&self, tabela: &str, campo: &str) -> Result<(), String> {
         let sql = format!("ALTER TABLE {} DROP COLUMN {}", quote(tabela), quote(campo));
-        self.conn.execute_batch(&sql).map_err(traduz)
+        self.conn.execute_batch(&sql).map_err(traduz)?;
+        let _ = self.meta_apagar_campo(tabela, campo);
+        Ok(())
     }
 
     /// Altera o tipo, a obrigatoriedade, o valor por omissão e as restrições
@@ -2095,6 +2132,9 @@ impl Database {
         if para.eq_ignore_ascii_case(de) {
             return Err("A cópia precisa de um nome diferente do original".into());
         }
+        if nome_reservado(para) {
+            return Err("Os nomes que começam por «_accsql_» estão reservados ao sistema".into());
+        }
         if self.objeto_existe(para)? {
             return Err(format!("Já existe um objeto com o nome «{}»", para));
         }
@@ -2158,6 +2198,9 @@ impl Database {
         if fk != 0 {
             let _ = self.conn.execute_batch("PRAGMA foreign_keys = ON;");
         }
+        if resultado.is_ok() {
+            let _ = self.meta_duplicar_tabela(de, para);
+        }
         resultado
     }
 
@@ -2184,6 +2227,9 @@ impl Database {
         if para.is_empty() {
             return Err("Indique o novo nome".into());
         }
+        if nome_reservado(para) || nome_reservado(de) {
+            return Err("Os nomes que começam por «_accsql_» estão reservados ao sistema".into());
+        }
         if !para.eq_ignore_ascii_case(de) {
             let existe: i64 = self
                 .conn
@@ -2199,7 +2245,9 @@ impl Database {
         }
         if tabela {
             let sql = format!("ALTER TABLE {} RENAME TO {}", quote(de), quote(para));
-            self.conn.execute_batch(&sql).map_err(traduz)
+            self.conn.execute_batch(&sql).map_err(traduz)?;
+            let _ = self.meta_renomear_tabela(de, para);
+            Ok(())
         } else {
             let corpo = self.view_sql(de)?;
             let script = format!(
@@ -2283,7 +2331,9 @@ impl Database {
     pub(crate) fn eliminar_tabela(&self, nome: &str) -> Result<(), String> {
         self.conn
             .execute_batch(&format!("DROP TABLE {}", quote(nome)))
-            .map_err(traduz)
+            .map_err(traduz)?;
+        let _ = self.meta_apagar_tabela(nome);
+        Ok(())
     }
 
     /// Valor guardado numa célula, tal como está na base de dados (para desfazer).
@@ -2656,7 +2706,11 @@ impl Database {
             if tabela { "TABLE" } else { "VIEW" },
             quote(nome)
         );
-        self.conn.execute_batch(&sql).map_err(traduz)
+        self.conn.execute_batch(&sql).map_err(traduz)?;
+        if tabela {
+            let _ = self.meta_apagar_tabela(nome);
+        }
+        Ok(())
     }
 }
 

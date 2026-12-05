@@ -1,21 +1,19 @@
 use crate::{icones::*, tema::*};
-use eframe::egui::{
-    self, Align2, Color32, FontId, Pos2, Rect, Response, Rounding, Sense, Stroke, Ui, Vec2,
-};
-// ───────────────────────────── Widgets do ribbon ─────────────────────────────
+use eframe::egui::{self, Align2, Color32, FontId, Pos2, Rect, Response, Sense, Stroke, Ui, Vec2};
+// ───────────────────────────── Widgets (estilo GTK4 / Libadwaita) ─────────────────────────────
 pub(crate) fn tw(ui: &Ui, text: &str, size: f32) -> f32 {
     ui.painter()
         .layout_no_wrap(text.to_string(), FontId::proportional(size), Color32::BLACK)
         .size()
         .x
 }
+
+/// Fundo de um botão plano: transparente em repouso, cinzento suave no hover/premido.
 pub(crate) fn hover_bg(p: &egui::Painter, resp: &Response, rect: Rect) {
     if resp.is_pointer_button_down_on() {
-        p.rect_filled(rect, 3.0, PRESS_FILL);
-        p.rect_stroke(rect, 3.0, Stroke::new(1.0_f32, HOVER_LINE));
+        p.rect_filled(rect, 7.0, Color32::from_black_alpha(0x22));
     } else if resp.hovered() {
-        p.rect_filled(rect, 3.0, HOVER_FILL);
-        p.rect_stroke(rect, 3.0, Stroke::new(1.0_f32, HOVER_LINE));
+        p.rect_filled(rect, 7.0, Color32::from_black_alpha(0x12));
     }
 }
 pub(crate) fn big_btn(ui: &mut Ui, icon: Icon, label: &str, arrow: bool) -> Response {
@@ -25,7 +23,7 @@ pub(crate) fn big_btn(ui: &mut Ui, icon: Icon, label: &str, arrow: bool) -> Resp
         .iter()
         .map(|l| tw(ui, l, 12.0))
         .fold(0.0_f32, f32::max);
-    let w = (tw_max + 14.0 + if arrow { 10.0 } else { 0.0 }).max(52.0);
+    let w = (tw_max + 16.0 + if arrow { 10.0 } else { 0.0 }).max(54.0);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 66.0), Sense::click());
     let p = ui.painter();
     hover_bg(p, &resp, rect);
@@ -33,7 +31,7 @@ pub(crate) fn big_btn(ui: &mut Ui, icon: Icon, label: &str, arrow: bool) -> Resp
         p,
         Rect::from_center_size(
             Pos2::new(rect.center().x, rect.top() + 21.0),
-            Vec2::splat(32.0),
+            Vec2::splat(28.0),
         ),
         icon,
     );
@@ -53,7 +51,7 @@ pub(crate) fn big_btn(ui: &mut Ui, icon: Icon, label: &str, arrow: bool) -> Resp
         down_arrow(
             ui.painter(),
             Pos2::new(rect.center().x + lw / 2.0 + 6.0, y),
-            TEXT,
+            MUTED,
         );
     }
     resp
@@ -64,21 +62,21 @@ pub(crate) fn small_btn(ui: &mut Ui, icon: Icon, label: &str, arrow: bool) -> Re
     } else {
         tw(ui, label, 12.0) + 6.0
     };
-    let w = 24.0 + tw_ + if arrow { 12.0 } else { 2.0 };
+    let w = 26.0 + tw_ + if arrow { 12.0 } else { 4.0 };
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 22.0), Sense::click());
     let p = ui.painter();
     hover_bg(p, &resp, rect);
     draw_icon(
         p,
         Rect::from_center_size(
-            Pos2::new(rect.left() + 12.0, rect.center().y),
+            Pos2::new(rect.left() + 13.0, rect.center().y),
             Vec2::splat(16.0),
         ),
         icon,
     );
     if !label.is_empty() {
         p.text(
-            Pos2::new(rect.left() + 24.0, rect.center().y),
+            Pos2::new(rect.left() + 26.0, rect.center().y),
             Align2::LEFT_CENTER,
             label,
             FontId::proportional(12.0),
@@ -86,7 +84,7 @@ pub(crate) fn small_btn(ui: &mut Ui, icon: Icon, label: &str, arrow: bool) -> Re
         );
     }
     if arrow {
-        down_arrow(p, Pos2::new(rect.right() - 7.0, rect.center().y), TEXT);
+        down_arrow(p, Pos2::new(rect.right() - 8.0, rect.center().y), MUTED);
     }
     resp
 }
@@ -97,23 +95,23 @@ pub(crate) fn group(ui: &mut Ui, title: &str, add: impl FnOnce(&mut Ui)) {
             ui.spacing_mut().item_spacing = Vec2::new(2.0, 0.0);
             add(ui);
         });
-        let w = ui.min_rect().width().max(tw(ui, title, 11.5) + 8.0);
+        let w = ui.min_rect().width().max(tw(ui, title, 11.0) + 8.0);
         let (r, _) = ui.allocate_exact_size(Vec2::new(w, 16.0), Sense::hover());
         ui.painter().text(
             r.center(),
             Align2::CENTER_CENTER,
             title,
-            FontId::proportional(11.5),
+            FontId::proportional(11.0),
             GROUP_TXT,
         );
     });
     let r = inner.response.rect;
-    let x = r.right() + 3.0;
+    let x = r.right() + 5.0;
     ui.painter().line_segment(
-        [Pos2::new(x, r.top() + 2.0), Pos2::new(x, r.bottom())],
+        [Pos2::new(x, r.top() + 6.0), Pos2::new(x, r.bottom() - 4.0)],
         Stroke::new(1.0_f32, GROUP_SEP),
     );
-    ui.add_space(6.0);
+    ui.add_space(10.0);
 }
 #[derive(Clone, Copy)]
 pub(crate) enum TabStyle {
@@ -121,75 +119,76 @@ pub(crate) enum TabStyle {
     Normal,
     Context,
 }
+/// Botão do seletor de vistas: pílula plana; o ativo tem fundo azul suave.
+/// `File` é uma ação sugerida (azul sólido).
 pub(crate) fn ribbon_tab(ui: &mut Ui, label: &str, selected: bool, style: TabStyle) -> Response {
-    let extra = if matches!(style, TabStyle::File) {
-        34.0
-    } else {
-        22.0
+    let extra = match style {
+        TabStyle::File => 30.0,
+        TabStyle::Context => 36.0,
+        TabStyle::Normal => 26.0,
     };
     let w = tw(ui, label, 13.0) + extra;
-    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 24.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(w, 28.0), Sense::click());
     let p = ui.painter();
-    let top = Rounding {
-        nw: 3.0,
-        ne: 3.0,
-        sw: 0.0,
-        se: 0.0,
-    };
     let font = FontId::proportional(13.0);
-    if matches!(style, TabStyle::File) {
-        let fill = if selected || resp.hovered() {
-            ACCENT_HOVER
-        } else {
-            ACCENT
-        };
-        p.rect_filled(rect, top, fill);
-        p.text(
-            rect.center(),
-            Align2::CENTER_CENTER,
-            label,
-            font,
-            Color32::WHITE,
-        );
-    } else {
-        if selected {
-            p.rect_filled(rect, top, RIBBON_BG);
-            p.rect_stroke(rect, top, Stroke::new(1.0_f32, RIBBON_LINE));
-            p.line_segment(
-                [
-                    Pos2::new(rect.left() + 1.0, rect.bottom() - 0.5),
-                    Pos2::new(rect.right() - 1.0, rect.bottom() - 0.5),
-                ],
-                Stroke::new(1.5_f32, RIBBON_BG),
-            );
-        } else if resp.hovered() {
-            p.rect_filled(rect, top, rgb(0xE6EEF9));
-        }
-        if matches!(style, TabStyle::Context) {
-            p.rect_filled(
-                Rect::from_min_size(rect.min, Vec2::new(w, 3.0)),
-                top,
-                rgb(0xF2B84B),
+    match style {
+        TabStyle::File => {
+            let fill = if resp.is_pointer_button_down_on() {
+                ACCENT_DARK
+            } else if resp.hovered() || selected {
+                ACCENT_HOVER
+            } else {
+                ACCENT
+            };
+            p.rect_filled(rect, 7.0, fill);
+            p.text(
+                rect.center(),
+                Align2::CENTER_CENTER,
+                label,
+                font,
+                Color32::WHITE,
             );
         }
-        p.text(
-            rect.center() + Vec2::new(0.0, 1.0),
-            Align2::CENTER_CENTER,
-            label,
-            font,
-            TEXT,
-        );
+        _ => {
+            if selected {
+                p.rect_filled(
+                    rect,
+                    7.0,
+                    if resp.hovered() {
+                        ACCENT_TINT_HOVER
+                    } else {
+                        ACCENT_TINT
+                    },
+                );
+            } else if resp.hovered() {
+                p.rect_filled(rect, 7.0, Color32::from_black_alpha(0x12));
+            }
+            let mut cx = rect.center().x;
+            if matches!(style, TabStyle::Context) {
+                p.circle_filled(
+                    Pos2::new(rect.left() + 14.0, rect.center().y),
+                    3.0,
+                    C_ORANGE,
+                );
+                cx += 5.0;
+            }
+            p.text(
+                Pos2::new(cx, rect.center().y),
+                Align2::CENTER_CENTER,
+                label,
+                font,
+                if selected { ACCENT_DARK } else { TEXT },
+            );
+        }
     }
     resp
 }
 pub(crate) fn nav_arrow(ui: &mut Ui, kind: u8) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(22.0, 18.0), Sense::click());
     let p = ui.painter();
-    if resp.hovered() {
-        p.rect_filled(rect, 2.0, rgb(0xDCE6F4));
-    }
+    hover_bg(p, &resp, rect);
     let c = rect.center();
-    let col = rgb(0x4A5F80);
+    let col = MUTED;
     let h = 4.5;
     let left = |cx: f32| {
         tri(
@@ -243,31 +242,40 @@ pub(crate) fn nav_arrow(ui: &mut Ui, kind: u8) -> Response {
     }
     resp
 }
+/// Cartão clicável (estilo `.card` do Libadwaita).
 pub(crate) fn card(ui: &mut Ui, icon: Icon, title: &str, desc: &str) -> Response {
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(440.0, 62.0), Sense::click());
     let p = ui.painter();
-    hover_bg(p, &resp, rect);
+    let fill = if resp.is_pointer_button_down_on() {
+        rgb(0xEBEBED)
+    } else if resp.hovered() {
+        rgb(0xF4F4F6)
+    } else {
+        VIEW_BG
+    };
+    p.rect_filled(rect, 10.0, fill);
+    p.rect_stroke(rect, 10.0, Stroke::new(1.0_f32, BORDER));
     draw_icon(
         p,
         Rect::from_center_size(
             Pos2::new(rect.left() + 32.0, rect.center().y),
-            Vec2::splat(38.0),
+            Vec2::splat(34.0),
         ),
         icon,
     );
     p.text(
-        Pos2::new(rect.left() + 62.0, rect.top() + 12.0),
+        Pos2::new(rect.left() + 62.0, rect.top() + 13.0),
         Align2::LEFT_TOP,
         title,
         FontId::proportional(14.0),
-        BLUE_TITLE,
+        TEXT,
     );
     p.text(
-        Pos2::new(rect.left() + 62.0, rect.top() + 34.0),
+        Pos2::new(rect.left() + 62.0, rect.top() + 35.0),
         Align2::LEFT_TOP,
         desc,
         FontId::proportional(11.5),
-        rgb(0x5A6B85),
+        MUTED,
     );
     resp
 }

@@ -8,23 +8,31 @@
 
 ## 1. O que é
 
-**AccesSQL** é uma aplicação desktop em Rust (egui/eframe) para gerir
-bases de dados SQLite locais, com uma interface inspirada no Microsoft
-Access 2007--2010: ribbon, painel de navegação, folha de dados e
-backstage «Ficheiro».
+**AccesSQL** é uma aplicação desktop em Rust (egui/eframe) para criar e
+gerir bases de dados SQLite locais, com tabelas, consultas, formulários,
+relatórios e automatização, ao estilo dos gestores de bases de dados
+desktop clássicos.
 
--   O projeto começou como um modelo visual (mock); a interface mantém a
-    identidade visual, mas as operações são reais.
+-   **Objetivo (desde 2026-12-02):** paridade **funcional** com o gestor
+    de bases de dados de referência (o «Access»): tabelas com tipos e
+    propriedades de campo, folha de dados, consultas (desenho e SQL),
+    relações, formulários, relatórios, macros, dados externos e
+    ferramentas. O roteiro completo está no `CHECKLIST.md`.
+-   **Só funcionalidades, nenhuma referência.** Copia-se o que o produto
+    *faz*, não o nome, a marca, os ícones, as imagens nem os textos.
+    A referência ao produto original existe apenas neste documento
+    interno. Não aparece na interface, no `README.md`, nas mensagens de
+    erro, nas mensagens de commit públicas nem nos ficheiros de exemplo.
 -   Aplicação local e offline: sem início de sessão, rede ou pesquisas
     online.
--   Não usar «Microsoft Access» como nome ou marca em títulos ou textos
-    da interface. O nome do produto é **AccesSQL**.
+-   O nome do produto é **AccesSQL**.
 
 ## 2. Como trabalhar comigo
 
 -   Responder em **português europeu**.
--   O assistente não deve presumir que consegue consultar o repositório
-    GitHub: o utilizador fornece os ficheiros relevantes.
+-   O assistente não consegue consultar o repositório GitHub (o acesso
+    automatizado é bloqueado) nem o disco local do utilizador: o
+    utilizador anexa os ficheiros relevantes.
 -   O assistente não compila nem executa a aplicação. O utilizador corre
     `cargo check`, `cargo test`, `cargo run` ou `cargo build --release`
     e fornece os resultados.
@@ -32,8 +40,11 @@ backstage «Ficheiro».
     respetivo caminho (por exemplo, `src/db.rs`), e não apenas excertos.
 -   Se for necessário um ficheiro que ainda não foi fornecido, pedi-lo
     antes de propor alterações.
--   Preservar o aspeto Office 2010 existente (`tema.rs`, `widgets.rs`,
-    `icones.rs`). Não redesenhar a interface sem pedido.
+-   Manter o aspeto **GTK4 / Libadwaita** (claro) definido em `tema.rs`,
+    `widgets.rs` e `icones.rs`. Novos ecrãs usam essas peças e as
+    constantes de `tema.rs`; não se escrevem cores à mão nos módulos.
+    O `libs.rs` é apenas referência (egui 0.31, incompatível com a 0.29
+    em uso); não é um módulo do projeto.
 -   Um botão sem função real deve ser removido, não mantido apenas como
     elemento decorativo.
 -   No fim de cada sessão, indicar os ficheiros alterados e fornecer um
@@ -45,7 +56,8 @@ backstage «Ficheiro».
 
 -   Sistema de desenvolvimento: **FreeBSD (X11)**.
 -   Repositório: `https://github.com/Olen1962/accessql`, público, ramo
-    `main`, acesso remoto por SSH através de `gh`.
+    `main`, acesso remoto por SSH através de `gh`. Cópia local em
+    `/TB/1TB/git/accessql/`.
 -   Rust edition 2021.
 -   `eframe = 0.29`, com `default-features = false` e as features
     `default_fonts`, `glow`, `x11`.
@@ -53,6 +65,8 @@ backstage «Ficheiro».
 -   `rusqlite = { version = "0.32", features = ["bundled"] }`.
 -   Pacote/binário: `accessql`.
 -   Extensão dos ficheiros de bases de dados: `.accsql`.
+-   API do egui 0.29: `Rounding` (não `CornerRadius`), `Margin` com
+    `f32`, `Shadow` com `Vec2`/`f32`, `FontData` sem `Arc`.
 
 ### Particularidades de FreeBSD/X11
 
@@ -73,14 +87,14 @@ backstage «Ficheiro».
     introduzir `egui_extras` para os desenhar.
 -   O `.gitignore` deve incluir `target/`, porque o executável de
     desenvolvimento ultrapassa o limite de tamanho aceite pelo GitHub.
--   Depois de aplicar um pacote ZIP com os módulos Rust, executar
+-   Depois de aplicar um pacote ZIP ou copiar módulos Rust, executar
     `touch src/*.rs` antes de compilar, para evitar que diferenças entre
     relógios levem o Cargo a considerar os ficheiros atualizados.
     Confirmar que a saída mostra `Compiling accessql`.
--   Antes de aplicar pacotes, verificar `git status` e evitar misturar
-    ficheiros de passos diferentes. `accessql_src_completo.zip`, quando
-    fornecido, contém todos os `.rs` de `src/`, mas não inclui
-    `Cargo.toml`.
+-   Antes de aplicar pacotes, verificar `git status`, trabalhar num
+    ramo próprio e evitar misturar ficheiros de passos diferentes.
+-   A fonte Cantarell/Adwaita Sans é usada se `fc-match` a encontrar;
+    `ACCESSQL_FONTE_PADRAO=1` força a fonte por omissão.
 
 ## 4. Estrutura do código (`src/`)
 
@@ -90,28 +104,32 @@ backstage «Ficheiro».
   `main.rs`                           Janela eframe e declaração dos
                                       módulos
 
-  `app.rs`                            Ciclo `update()`, QAT, separadores,
-                                      barra de estado, backstage e
-                                      composição da interface
+  `app.rs`                            Ciclo `update()`, zoom, atalhos
+                                      globais, diálogos e composição da
+                                      interface
 
   `estado.rs`                         Estado global `AccessApp`,
                                       `ObjKind`, `Doc`, edição, navegação
-                                      e abertura de documentos
+                                      e abertura de documentos; chama
+                                      `aplicar_estilo` ao arrancar
 
-  `ribbon.rs`                         Barra de título, QAT, separadores e
+  `ribbon.rs`                         Cabeçalho, seletor de vistas e
                                       grupos do ribbon
 
   `navegacao.rs`                      Painel de navegação e menus de
                                       contexto
 
-  `area_trabalho.rs`                  Separadores e folha de dados:
-                                      edição, registo `(Novo)`,
-                                      eliminação, atualização e linhas
-                                      visíveis
+  `area_trabalho.rs`                  Separadores de documentos e folha
+                                      de dados: edição, registo `(Novo)`,
+                                      eliminação, atualização, barra de
+                                      registos
 
   `backstage.rs`                      Backstage «Ficheiro»: informações,
                                       recentes, novo e operações de
                                       ficheiro
+
+  `meta.rs`                           Metadados dos campos
+                                      (`_accsql_campos`, `PropCampo`)
 
   `db.rs`                             Camada SQLite: abertura/criação,
                                       catálogo, leitura, escrita,
@@ -129,6 +147,10 @@ backstage «Ficheiro».
                                       resultados e consultas guardadas
                                       como `VIEW`
 
+  `qbe.rs`                            Consulta por desenho (tabelas,
+                                      junções, grelha de critérios,
+                                      geração de SQL)
+
   `estrutura.rs`                      Vista Estrutura: criação de tabelas
                                       e gestão de campos e restrições
 
@@ -141,6 +163,9 @@ backstage «Ficheiro».
                                       gravação e testes unitários
 
   `desfazer.rs`                       Histórico de desfazer/refazer
+
+  `destak.rs`                         Destacar/ancorar documentos em
+                                      janelas flutuantes (incompleto)
 
   `totais.rs`                         Janela «Totais»
 
@@ -158,17 +183,19 @@ backstage «Ficheiro».
 
   `status.rs`                         Barra de estado
 
-  `tema.rs`                           Paleta e constantes de cor
+  `tema.rs`                           Paleta Adwaita, constantes de cor,
+                                      estilo global e utilitários de cor
 
-  `widgets.rs`                        Botões e grupos do ribbon
+  `widgets.rs`                        Botões, grupos, separadores e
+                                      cartões
 
-  `icones.rs`                         Ícones desenhados em código,
-                                      incluindo `Icon::Logo`
+  `icones.rs`                         Ícones simbólicos desenhados em
+                                      código, incluindo `Icon::Logo`
   -----------------------------------------------------------------------
 
-A lista acima descreve a organização conhecida do código. Se a estrutura
-real mudar, atualizar esta secção com base nos ficheiros fornecidos pelo
-utilizador.
+Se a estrutura real mudar, atualizar esta secção com base nos ficheiros
+fornecidos pelo utilizador. Os módulos novos (formulários, relatórios,
+macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
 
 ## 5. Decisões de arquitetura e comportamento
 
@@ -177,12 +204,18 @@ utilizador.
 -   Motor: **SQLite**, através de `rusqlite`. Cada base de dados é um
     ficheiro SQLite normal.
 -   Extensão: **`.accsql`**. O conteúdo é SQLite; não usar `.accdb`.
--   O painel de navegação apresenta **Tabelas** e **Consultas**.
+-   O painel de navegação apresenta **Tabelas** e **Consultas**. Quando
+    forem implementados, acrescentam-se **Formulários**, **Relatórios** e
+    **Macros** (ver `CHECKLIST.md`).
 -   As consultas guardadas são `VIEW`s do SQLite.
--   Formulários e Relatórios estão fora da primeira versão. `ObjKind`
-    não deve incluir `Form` ou `Report`, nem devem existir vistas
-    `form_view`/`report_view`.
--   Vistas disponíveis: Folha de Dados, Estrutura e SQL.
+-   **Decisão de 2026-12-02:** Formulários, Relatórios e Macros passam a
+    estar no âmbito. Ficam fora do esquema SQLite «de utilizador»:
+    guardam-se em tabelas de sistema com prefixo `_accsql_` (ver 5.14),
+    para que cada `.accsql` continue a ser um ficheiro autónomo.
+    `ObjKind` ganha `Form`, `Report` e `Macro` apenas quando o respetivo
+    passo começar.
+-   Vistas atuais: Folha de Dados, Estrutura, SQL e Estrutura da
+    Consulta (QBE).
 
 ### 5.2. Ficheiros, arranque e gravação
 
@@ -193,7 +226,8 @@ utilizador.
 -   A abertura recusa ficheiros que não sejam bases SQLite.
 -   Não existe botão «Guardar»: o SQLite grava cada alteração
     imediatamente.
--   «Guardar Cópia Como» usa `VACUUM INTO`.
+-   «Guardar Cópia Como» usa `VACUUM INTO`, gravando primeiro num
+    ficheiro temporário.
 -   «Compactar e Reparar» combina `VACUUM` com `integrity_check`.
 
 ### 5.3. Separadores e mudança de vista
@@ -202,7 +236,7 @@ utilizador.
 -   O botão «Vista» e o menu de contexto mudam o modo no mesmo
     separador:
     -   tabela: Folha de Dados ↔ Estrutura;
-    -   consulta guardada: dados ↔ SQL.
+    -   consulta guardada: dados ↔ SQL ↔ Estrutura da Consulta.
 -   Abrir uma tabela já aberta ativa o separador existente e apresenta a
     Folha de Dados.
 -   Se uma consulta tiver alterações SQL por guardar, não se muda de
@@ -253,7 +287,7 @@ utilizador.
 -   O menu da coluna abre pela seta do cabeçalho, pelo botão direito no
     cabeçalho ou pelo botão «Filtro» do ribbon.
 -   O cabeçalho assinala a coluna ordenada com ▲/▼ e as colunas
-    filtradas a laranja.
+    filtradas com realce.
 -   «Procurar» pesquisa em memória nas linhas carregadas, realça os
     resultados e usa Enter para avançar para a ocorrência seguinte.
 
@@ -270,6 +304,8 @@ utilizador.
     Uma colagem ou importação inválida não grava parcialmente os dados.
 -   `UNIQUE`, `CHECK` e chaves estrangeiras continuam a ser validados
     pelo SQLite; as mensagens relevantes são traduzidas para português.
+-   Quando existirem propriedades de campo (5.14), a validação passa a
+    ler também a regra e o texto de validação.
 
 ### 5.8. CSV
 
@@ -324,7 +360,7 @@ utilizador.
     escolher uma chave primária simples e gera
     `REFERENCES tabela(campo)`.
 -   Não se acrescentam relações a campos já existentes pela interface;
-    isso exigiria recriar a tabela.
+    isso exigiria recriar a tabela (previsto no `CHECKLIST.md`).
 -   A eliminação de uma tabela é bloqueada apenas quando essa tabela é
     referida por chaves estrangeiras de outras tabelas, mesmo que a
     integridade esteja desligada. A tabela que contém a relação pode ser
@@ -367,25 +403,53 @@ utilizador.
 -   A eliminação avisa sobre consultas que mencionam o objeto, mas não
     bloqueia por esse motivo.
 
+### 5.13. Consulta por desenho (QBE)
+
+-   Existe em código (`qbe.rs`, `ObjKind::QueryDesign`): adicionar
+    tabelas, junções (com propriedades), grelha de campos, pré-visualizar
+    o SQL gerado, executar e guardar como `VIEW`.
+-   A documentação detalhada e a cobertura de funcionalidades estão por
+    fazer (ver `CHECKLIST.md`, fase 3).
+
+### 5.14. Metadados e objetos de sistema (decisão de 2026-12-02)
+
+Para a paridade funcional, o SQLite sozinho não chega (tipos soltos, sem
+formato, legenda, regra de validação, controlos de formulário, etc.).
+Decisões:
+
+-   Os metadados guardam-se **dentro do próprio `.accsql`**, em tabelas
+    com prefixo `_accsql_`, escondidas do painel de navegação e
+    protegidas contra eliminação pela interface.
+-   `_accsql_campos`: propriedades de campo por tabela/campo (tipo
+    lógico, tamanho, formato, casas decimais, máscara, legenda,
+    descrição, valor por omissão, regra e texto de validação,
+    obrigatório, comprimento zero, indexado, alinhamento, definição de
+    pesquisa).
+-   `_accsql_objetos`: formulários, relatórios e macros
+    (`tipo`, `nome`, `definicao` em JSON, datas de criação e alteração).
+-   Uma base de dados sem estas tabelas continua a abrir: os metadados
+    são criados sob pedido e a aplicação infere tipos a partir do
+    catálogo SQLite (comportamento atual).
+-   A serialização usa `serde`/`serde_json` (dependências novas em
+    `Cargo.toml`, a acrescentar no primeiro passo que as use).
+
 ## 6. Âmbito do ribbon
 
-Manter apenas comandos com função real:
+Manter apenas comandos com função real. O ribbon cresce com cada fase do
+`CHECKLIST.md`; um grupo só aparece quando os seus comandos existem.
 
 -   **Ficheiro:** Novo, Abrir, Guardar Cópia Como, Recentes, Fechar e
     Sair.
--   **Base:** Vistas (Folha de Dados, Estrutura e SQL), Cortar/Copiar,
-    Ordenar e Filtrar, Registos (Novo, Eliminar, Atualizar e Totais) e
-    Localizar. Não incluir Guardar, Pincel de Formatos, Formatação de
-    Texto ou Ortografia.
--   **Criar:** Tabela, Estrutura da Tabela e Consulta SQL. Não incluir
-    modelos, formulários, relatórios, macros ou código.
+-   **Base:** Vistas, Cortar/Copiar, Ordenar e Filtrar, Registos (Novo,
+    Eliminar, Atualizar e Totais) e Localizar.
+-   **Criar:** Tabela, Estrutura da Tabela, Tabela (SQL), Consulta SQL e
+    Estrutura da Consulta. Formulários, relatórios e macros entram nas
+    fases 5 a 7.
 -   **Dados Externos:** Importar CSV e Exportar CSV.
 -   **Ferramentas de Bases de Dados:** Relações, Índices e Compactar e
     Reparar.
 -   **Folha de Dados** (separador contextual): Novo campo, Eliminar
-    campo e Renomear. A validação de tipos e NOT NULL é automática; a
-    alteração de tipos e restantes propriedades é feita na Vista
-    Estrutura.
+    campo e Renomear.
 
 ## 7. Identidade e distribuição
 
@@ -393,12 +457,13 @@ Manter apenas comandos com função real:
     `with_app_id("accessql")`.
 -   Barra de título: «Base1 : Base de Dados SQLite - AccesSQL».
 -   Ícone próprio: cilindro de base de dados azul, desenhado em código
-    como `Icon::Logo` em `icones.rs`. Não usar o «A» vermelho, imagens
-    ou marcas do Access.
+    como `Icon::Logo` em `icones.rs`. Não usar imagens ou marcas de
+    terceiros.
+-   Visual: GTK4/Libadwaita claro, com um toque de azul no ribbon.
 -   O nome **AccesSQL** está consolidado no repositório, no binário e em
     `~/.config/accessql`. Não o alterar sem pedido explícito.
--   O `README.md` descreve a aplicação, a compilação em FreeBSD e a não
-    afiliação à Microsoft.
+-   O `README.md` descreve a aplicação e a compilação em FreeBSD e não
+    refere nenhum produto de terceiros.
 -   Licença: **GPL-3.0-or-later**, com o texto oficial em `LICENSE`.
 
 ## 8. Problemas conhecidos e critérios
@@ -408,6 +473,8 @@ Manter apenas comandos com função real:
     caminho no backstage.
 -   Depois de alterações ao tratamento de texto/teclado, testar
     Backspace, setas e acentos no X11.
+-   `destak.rs` e `datasheet_float` (janelas flutuantes) estão
+    incompletos: não expor ao utilizador até estarem terminados.
 -   Não considerar uma alteração concluída só porque o código foi
     escrito: distinguir sempre «escrito», «compilado», «testado» e
     «commit/push».
@@ -417,58 +484,59 @@ Manter apenas comandos com função real:
 
 ## 9. Orientação para a próxima fase
 
-O desenvolvimento funcional dos passos 1--10 está concluído segundo o
-histórico fornecido. A continuação deve partir do `CHECKLIST.md`, que é
-a fonte única para: - tarefas por fazer; - testes manuais e
-automatizados; - estado de cada passo; - prioridades e sequência de
-trabalho.
+Os passos 1--10 (núcleo funcional) estão concluídos. A continuação
+parte do `CHECKLIST.md`, que é a fonte única para tarefas por fazer,
+testes, estado de cada passo, prioridades e sequência de trabalho.
 
-Antes de propor uma nova funcionalidade, confirmar primeiro a checklist
-e os ficheiros atuais envolvidos. Não reabrir decisões já fechadas sem
-uma razão técnica concreta ou pedido do utilizador.
+Antes de propor uma nova funcionalidade, confirmar a checklist e os
+ficheiros atuais envolvidos. Não reabrir decisões já fechadas sem uma
+razão técnica concreta ou pedido do utilizador.
 
-## 10. Estado atual --- 2026-11-29
+## 10. Estado atual --- 2026-12-02
 
 -   **Projeto:** AccesSQL, aplicação desktop Rust/egui para gestão local
     de bases SQLite.
 -   **Último estado de repositório conhecido:** commit
-    `a5ca12f82132ee4e56925f39f6abb45a1df84a20`, consultado em
-    2026-11-19; passos 1--10 e tag `passo10` registados como concluídos.
--   **Funcionalidade:** o âmbito definido nas secções 5 e 6 está
-    implementado, incluindo edição, estrutura, SQL, CSV, validação,
-    relações, índices, desfazer/refazer, duplicação e zoom.
+    `a5ca12f82132ee4e56925f39f6abb45a1df84a20` (passos 1--10 e tag
+    `passo10`). Desde então há alterações locais não registadas aqui
+    (QBE, janelas destacáveis, novo visual).
+-   **Visual:** novo tema GTK4/Adwaita **escrito mas não compilado nem
+    testado** (`tema.rs`, `widgets.rs`, `icones.rs`, `ribbon.rs`,
+    `area_trabalho.rs`, `estado.rs`, `backstage.rs`, `consulta.rs`,
+    `eliminar_obj.rs`, `estrutura.rs`). `navegacao.rs` e `status.rs`
+    ainda não foram adaptados.
+-   **Âmbito:** alargado à paridade funcional (secção 1). Roteiro em
+    `CHECKLIST.md`.
 -   **Validação conhecida:** `cargo check --locked` sem avisos;
     `cargo test --locked` com 16/16 testes; build release concluído.
-    Estes resultados pertencem à última sessão registada e não
-    significam que tenham sido repetidos em 2026-11-25.
--   **Nesta atualização:** foi reorganizada a documentação para separar
-    o contexto permanente (`PROJETO.md`) do acompanhamento de tarefas
-    (`CHECKLIST.md`). Não foram alterados nem testados ficheiros de
-    código nesta sessão.
--   **Fonte de verdade para o trabalho seguinte:** `CHECKLIST.md` para
-    tarefas e progresso; ficheiros atuais fornecidos pelo utilizador
-    para alterações de código.
+    Estes resultados pertencem ao estado do commit acima e têm de ser
+    repetidos depois do novo visual.
 
 ## 11. Registo de sessões
 
 Este registo resume marcos do projeto. A descrição detalhada das
-tarefas, testes, ficheiros e pendências deve ficar no `CHECKLIST.md`,
-evitando manter o mesmo histórico nos dois documentos.
+tarefas, testes, ficheiros e pendências deve ficar no `CHECKLIST.md`.
 
 -   **2026-11-05:** análise do mock, definição do âmbito e início da
     implementação SQLite.
--   **2026-11-05 a 2026-11-06:** implementação e validação dos passos
-    iniciais: camada SQLite, folha de dados, operações de ficheiro,
-    Vista SQL, correção do teclado XIM e Vista Estrutura.
+-   **2026-11-05 a 2026-11-06:** camada SQLite, folha de dados,
+    operações de ficheiro, Vista SQL, correção do teclado XIM e Vista
+    Estrutura.
 -   **2026-11-06 a 2026-11-07:** separadores por objeto, F2, ordenação,
     filtros, procura, CSV, copiar/colar e desfazer/refazer.
--   **2026-11-07:** ribbon e menus simplificados; implementação de
-    Totais, Índices, Relações e eliminação de objetos.
+-   **2026-11-07:** ribbon e menus simplificados; Totais, Índices,
+    Relações e eliminação de objetos.
 -   **2026-11-19:** auditoria e limpeza geral; validação de dados;
     identidade e licença; alteração de campos preservando restrições;
-    remoção da base de demonstração; zoom global; preservação de
-    UNIQUE/CHECK/AUTOINCREMENT; duplicação de tabelas e consultas.
-    Testes, build release, commit/push e tags registados na checklist.
--   **2026-11-25:** atualização deste `PROJETO.md` para eliminar a
-    duplicação com `CHECKLIST.md`. Sem alterações ao código e sem novos
-    testes nesta sessão.
+    zoom global; UNIQUE/CHECK/AUTOINCREMENT; duplicação de tabelas e
+    consultas. Testes, build release, commit/push e tags na checklist.
+-   **2026-11-25:** separação entre `PROJETO.md` e `CHECKLIST.md`.
+-   **2026-12-02:** mudança de visual para GTK4/Adwaita (10 ficheiros,
+    por compilar); toque de cor no ribbon; âmbito alargado à paridade
+    funcional; criação do roteiro por fases e decisão dos metadados
+    `_accsql_*` (5.14).
+-   **2026-12-02 (passo 11):** camada de metadados dos campos
+    (`meta.rs` + ligações em `db.rs`); 30/30 testes.
+-   **2026-12-03 (passo 12):** painel de propriedades do campo (legenda,
+    descrição, alinhamento) na Vista Estrutura, com efeito na folha de
+    dados; por compilar e testar.

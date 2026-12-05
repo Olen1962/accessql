@@ -232,7 +232,13 @@ impl AccessApp {
         ui.horizontal(|ui| {
             ui.add_space(6.0);
             if ui
-                .add(egui::Button::new("▶ Executar").min_size(Vec2::new(90.0, 24.0)))
+                .add(
+                    egui::Button::new(
+                        RichText::new("▶ Executar").color(egui::Color32::WHITE),
+                    )
+                    .fill(ACCENT)
+                    .min_size(Vec2::new(90.0, 24.0)),
+                )
                 .on_hover_text("F5 ou Ctrl+Enter")
                 .clicked()
             {
@@ -279,9 +285,9 @@ impl AccessApp {
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(8.0);
                 ui.label(RichText::new(info).color(if erro {
-                    rgb(0xB00020)
+                    DESTRUCTIVE
                 } else {
-                    rgb(0x2B5A9E)
+                    ACCENT_DARK
                 }));
             });
             ui.add_space(2.0);

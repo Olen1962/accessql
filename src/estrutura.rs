@@ -3,6 +3,7 @@ use crate::{
     db::{restricoes_tabela, Campo, TIPOS},
     estado::*,
     icones::Icon,
+    meta::{PropCampo, ALINHAMENTOS},
     tema::*,
     widgets::{big_btn, group},
 };
@@ -25,6 +26,10 @@ pub(crate) struct Estrutura {
     pub(crate) novo: Campo,
     pub(crate) info: String,
     pub(crate) info_erro: bool,
+    /// Propriedades guardadas dos campos (chave: nome do campo em minúsculas).
+    pub(crate) props: std::collections::HashMap<String, PropCampo>,
+    /// Campo cujas propriedades estão a ser editadas, com a cópia em edição.
+    pub(crate) props_edit: Option<(String, PropCampo)>,
 }
 
 fn campo_texto() -> Campo {
@@ -89,6 +94,7 @@ enum Ac {
     Eliminar(usize),
     AddLinha,
     RemLinha(usize),
+    GravarProps(String, PropCampo),
 }
 
 impl AccessApp {
@@ -119,12 +125,18 @@ impl AccessApp {
                     .and_then(|db| db.opcoes_fk().ok())
                     .unwrap_or_default();
                 let restricoes = restricoes_tabela(&sql).join("\n");
+                let props = self
+                    .db
+                    .as_ref()
+                    .and_then(|db| db.props_tabela(nome).ok())
+                    .unwrap_or_default();
                 let est = Estrutura {
                     campos,
                     sql,
                     restricoes,
                     novo: campo_texto(),
                     fk_opcoes,
+                    props,
                     ..Default::default()
                 };
                 let doc = Doc {
@@ -341,7 +353,7 @@ impl AccessApp {
                 let nome = est.campos.get(i).map(|c| c.nome.clone()).unwrap_or_default();
                 ui.horizontal_wrapped(|ui| {
                     ui.add_space(8.0);
-                    ui.colored_label(rgb(0xB00020), format!("Eliminar o campo «{}» e todos os seus dados? Não poderá anular esta operação.", nome));
+                    ui.colored_label(DESTRUCTIVE, format!("Eliminar o campo «{}» e todos os seus dados? Não poderá anular esta operação.", nome));
                     if ui.button("Sim, eliminar").clicked() { ac = Some(Ac::Eliminar(i)); }
                     if ui.button("Cancelar").clicked() { est.eliminar = None; }
                 });
@@ -426,6 +438,105 @@ impl AccessApp {
                 });
             });
 
+            if !est.nova {
+                if let Some(i) = est.sel.filter(|&i| i < est.campos.len()) {
+                    let campo = est.campos[i].nome.clone();
+                    let mudou = match &est.props_edit {
+                        Some((n, _)) => !n.eq_ignore_ascii_case(&campo),
+                        None => true,
+                    };
+                    let guardado = est
+                        .props
+                        .get(&campo.to_lowercase())
+                        .cloned()
+                        .unwrap_or_default();
+                    if mudou {
+                        est.props_edit = Some((campo.clone(), guardado.clone()));
+                    }
+                    ui.add_space(10.0);
+                    ui.horizontal(|ui| {
+                        ui.add_space(8.0);
+                        ui.vertical(|ui| {
+                            ui.label(
+                                RichText::new(format!("Propriedades do campo «{}»", campo))
+                                    .strong(),
+                            );
+                            ui.add_space(4.0);
+                            if let Some((_, p)) = est.props_edit.as_mut() {
+                                egui::Grid::new("props_campo")
+                                    .num_columns(2)
+                                    .spacing([12.0, 6.0])
+                                    .show(ui, |ui| {
+                                        ui.label("Legenda");
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut p.legenda)
+                                                .hint_text("nome mostrado no cabeçalho")
+                                                .desired_width(280.0),
+                                        );
+                                        ui.end_row();
+                                        ui.label("Descrição");
+                                        ui.add(
+                                            egui::TextEdit::singleline(&mut p.descricao)
+                                                .hint_text("dica ao passar o rato no cabeçalho")
+                                                .desired_width(280.0),
+                                        );
+                                        ui.end_row();
+                                        ui.label("Alinhamento");
+                                        let atual = ALINHAMENTOS
+                                            .iter()
+                                            .find(|(v, _)| *v == p.alinhamento)
+                                            .map(|(_, t)| *t)
+                                            .unwrap_or("Automático");
+                                        egui::ComboBox::from_id_salt("props_alinh")
+                                            .selected_text(atual)
+                                            .show_ui(ui, |ui| {
+                                                for (v, t) in ALINHAMENTOS {
+                                                    ui.selectable_value(
+                                                        &mut p.alinhamento,
+                                                        v.to_string(),
+                                                        t,
+                                                    );
+                                                }
+                                            });
+                                        ui.end_row();
+                                    });
+                                ui.add_space(4.0);
+                                let alterado = *p != guardado;
+                                ui.horizontal(|ui| {
+                                    if ui
+                                        .add_enabled(
+                                            alterado,
+                                            egui::Button::new("Aplicar propriedades"),
+                                        )
+                                        .clicked()
+                                    {
+                                        ac = Some(Ac::GravarProps(campo.clone(), p.clone()));
+                                    }
+                                    if ui
+                                        .add_enabled(alterado, egui::Button::new("Repor"))
+                                        .clicked()
+                                    {
+                                        *p = guardado.clone();
+                                    }
+                                });
+                            }
+                        });
+                    });
+                } else {
+                    ui.add_space(8.0);
+                    ui.horizontal(|ui| {
+                        ui.add_space(8.0);
+                        ui.weak("Selecione um campo para ver e alterar as suas propriedades.");
+                    });
+                }
+            } else {
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    ui.add_space(8.0);
+                    ui.weak("As propriedades dos campos ficam disponíveis depois de criar a tabela.");
+                });
+            }
+
             ui.add_space(10.0);
             if est.nova {
                 ui.horizontal(|ui| { ui.add_space(8.0); if ui.button("+ Acrescentar campo").clicked() { ac = Some(Ac::AddLinha); } if ui.add(egui::Button::new("Criar Tabela").min_size(egui::vec2(110.0, 24.0))).clicked() { ac = Some(Ac::Criar); } });
@@ -467,7 +578,7 @@ impl AccessApp {
             }
             if !est.info.is_empty() {
                 ui.add_space(6.0);
-                ui.horizontal_wrapped(|ui| { ui.add_space(8.0); ui.label(RichText::new(est.info.clone()).color(if est.info_erro { rgb(0xB00020) } else { rgb(0x2B5A9E) })); });
+                ui.horizontal_wrapped(|ui| { ui.add_space(8.0); ui.label(RichText::new(est.info.clone()).color(if est.info_erro { DESTRUCTIVE } else { ACCENT_DARK })); });
             }
         }); // Fim ScrollArea
 
@@ -628,11 +739,41 @@ impl AccessApp {
                     None => {}
                 }
             }
+            Some(Ac::GravarProps(campo, p)) => {
+                let r = self
+                    .db
+                    .as_ref()
+                    .map(|db| db.gravar_props(&tabela, &campo, &p));
+                match r {
+                    Some(Ok(())) => {
+                        est.info = format!("Propriedades do campo «{}» guardadas", campo);
+                        est.info_erro = false;
+                        est.props = self
+                            .db
+                            .as_ref()
+                            .and_then(|db| db.props_tabela(&tabela).ok())
+                            .unwrap_or_default();
+                        est.props_edit = None;
+                        self.recarregar_abertos(&tabela);
+                    }
+                    Some(Err(e)) => {
+                        est.info = e;
+                        est.info_erro = true;
+                    }
+                    None => {}
+                }
+            }
             None => {}
         } // Fim match ac
 
         if altera {
             self.limpar_historico();
+            est.props = self
+                .db
+                .as_ref()
+                .and_then(|db| db.props_tabela(&tabela).ok())
+                .unwrap_or_default();
+            est.props_edit = None;
         }
         self.docs[self.active].estr = Some(est);
     } // Fim estrutura_view

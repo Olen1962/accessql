@@ -4,7 +4,7 @@ use eframe::egui::{self, Align2, FontId, Frame, Margin, Pos2, Sense, Stroke, Ui,
 impl AccessApp {
     pub(crate) fn qat(&mut self, ctx: &egui::Context) {
         egui::TopBottomPanel::top("qat")
-            .exact_height(26.0)
+            .exact_height(40.0)
             .frame(Frame::none().fill(TITLE_BG))
             .show(ctx, |ui| {
                 let full = ui.max_rect();
@@ -16,15 +16,15 @@ impl AccessApp {
                     } else {
                         "AccesSQL".to_string()
                     },
-                    FontId::proportional(12.5),
+                    FontId::proportional(13.5),
                     TEXT,
                 );
                 ui.horizontal_centered(|ui| {
-                    ui.spacing_mut().item_spacing = Vec2::new(1.0, 0.0);
-                    ui.add_space(6.0);
-                    let (r, _) = ui.allocate_exact_size(Vec2::splat(18.0), Sense::hover());
+                    ui.spacing_mut().item_spacing = Vec2::new(2.0, 0.0);
+                    ui.add_space(10.0);
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
                     draw_icon(ui.painter(), r, Icon::Logo);
-                    ui.add_space(6.0);
+                    ui.add_space(8.0);
                     for (ic, tip) in [
                         (Icon::Undo, "Desfazer (Ctrl+Z)"),
                         (Icon::Redo, "Refazer (Ctrl+Y)"),
@@ -55,19 +55,20 @@ impl AccessApp {
             self.tab = 0;
         }
         egui::TopBottomPanel::top("tabs")
-            .exact_height(27.0)
+            .exact_height(38.0)
             .frame(Frame::none().fill(TAB_BG).inner_margin(Margin {
-                left: 6.0,
-                right: 6.0,
-                top: 3.0,
-                bottom: 0.0,
+                left: 8.0,
+                right: 8.0,
+                top: 5.0,
+                bottom: 5.0,
             }))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing = Vec2::new(2.0, 0.0);
+                    ui.spacing_mut().item_spacing = Vec2::new(4.0, 0.0);
                     if ribbon_tab(ui, "Ficheiro", self.backstage, TabStyle::File).clicked() {
                         self.backstage = !self.backstage;
                     }
+                    ui.add_space(6.0);
                     let names = [
                         "Base",
                         "Criar",
@@ -106,27 +107,35 @@ impl AccessApp {
         egui::TopBottomPanel::top("ribbon")
             .exact_height(96.0)
             .frame(Frame::none().fill(RIBBON_BG).inner_margin(Margin {
-                left: 6.0,
-                right: 6.0,
-                top: 4.0,
+                left: 8.0,
+                right: 8.0,
+                top: 6.0,
                 bottom: 2.0,
             }))
             .show(ctx, |ui| {
                 let full = ui.max_rect();
-                let st = Stroke::new(1.0_f32, RIBBON_LINE);
-                let (a, b) = self.tab_x;
-                let y = full.top() + 0.5;
-                ui.painter()
-                    .line_segment([Pos2::new(full.left(), y), Pos2::new(a + 1.0, y)], st);
-                ui.painter()
-                    .line_segment([Pos2::new(b - 1.0, y), Pos2::new(full.right(), y)], st);
+                let sr = ctx.screen_rect();
+                let st = Stroke::new(1.0_f32, RIBBON_BORDER);
+                let y_top = full.top() - 6.0 + 0.5;
+                ui.painter().line_segment(
+                    [Pos2::new(sr.left(), y_top), Pos2::new(sr.right(), y_top)],
+                    st,
+                );
                 ui.painter().line_segment(
                     [
-                        Pos2::new(full.left(), full.bottom() - 0.5),
-                        Pos2::new(full.right(), full.bottom() - 0.5),
+                        Pos2::new(sr.left(), full.bottom() + 2.0 - 0.5),
+                        Pos2::new(sr.right(), full.bottom() + 2.0 - 0.5),
                     ],
                     st,
                 );
+                // Indicador do separador ativo
+                let (a, b) = self.tab_x;
+                if b > a {
+                    ui.painter().line_segment(
+                        [Pos2::new(a + 10.0, y_top + 0.5), Pos2::new(b - 10.0, y_top + 0.5)],
+                        Stroke::new(2.0_f32, ACCENT),
+                    );
+                }
                 ui.horizontal_top(|ui| match self.tab {
                     0 => self.ribbon_base(ui),
                     1 => self.ribbon_criar(ui),
@@ -142,10 +151,10 @@ impl AccessApp {
         group(ui, "Área de Transferência", |ui| {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
-                if small_btn(ui, Icon::Badge("X", C_GRAY), "Cortar (Ctrl+X)", false).clicked() {
+                if small_btn(ui, Icon::Cut, "Cortar (Ctrl+X)", false).clicked() {
                     self.clip_acao = Some(1);
                 }
-                if small_btn(ui, Icon::Badge("C", C_BLUE), "Copiar (Ctrl+C)", false).clicked() {
+                if small_btn(ui, Icon::Copy, "Copiar (Ctrl+C)", false).clicked() {
                     self.clip_acao = Some(0);
                 }
             });
@@ -160,13 +169,13 @@ impl AccessApp {
             }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
-                if small_btn(ui, Icon::Badge("A", C_BLUE), "Ascendente", false).clicked() {
+                if small_btn(ui, Icon::SortAsc, "Ascendente", false).clicked() {
                     self.ordenar(self.sel.1, true);
                 }
-                if small_btn(ui, Icon::Badge("Z", C_BLUE), "Descendente", false).clicked() {
+                if small_btn(ui, Icon::SortDesc, "Descendente", false).clicked() {
                     self.ordenar(self.sel.1, false);
                 }
-                if small_btn(ui, Icon::Badge("x", C_RED), "Remover Ordenação", false).clicked() {
+                if small_btn(ui, Icon::Cross, "Remover Ordenação", false).clicked() {
                     self.limpar_ordem();
                 }
             });
@@ -175,7 +184,7 @@ impl AccessApp {
                 if small_btn(ui, Icon::Filter, "Seleção", false).clicked() {
                     self.filtrar_selecao(Op::Igual);
                 }
-                if small_btn(ui, Icon::Badge("x", C_RED), "Remover Filtros", false).clicked() {
+                if small_btn(ui, Icon::Cross, "Remover Filtros", false).clicked() {
                     self.remover_todos_filtros();
                 }
                 if small_btn(ui, Icon::Filter, "Alternar Filtro", false).clicked() {
@@ -184,24 +193,24 @@ impl AccessApp {
             });
         });
         group(ui, "Registos", |ui| {
-            if big_btn(ui, Icon::Badge("R", C_GREEN), "Atualizar\nTudo", false).clicked() {
+            if big_btn(ui, Icon::Refresh, "Atualizar\nTudo", false).clicked() {
                 self.carregar_doc(self.active);
             }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
-                if small_btn(ui, Icon::Badge("+", C_GREEN), "Novo", false).clicked() {
+                if small_btn(ui, Icon::Plus, "Novo", false).clicked() {
                     self.novo_registo();
                 }
-                if small_btn(ui, Icon::Badge("x", C_RED), "Eliminar", false).clicked() {
+                if small_btn(ui, Icon::Cross, "Eliminar", false).clicked() {
                     self.pedir_eliminar();
                 }
             });
-            if big_btn(ui, Icon::Badge("Σ", C_PURPLE), "Totais", false).clicked() {
+            if big_btn(ui, Icon::Sigma, "Totais", false).clicked() {
                 self.totais_aberto = true;
             }
         });
         group(ui, "Localizar", |ui| {
-            if big_btn(ui, Icon::Badge("L", C_BLUE), "Localizar", false).clicked() {
+            if big_btn(ui, Icon::Search, "Localizar", false).clicked() {
                 self.focar_busca = true;
             }
         });
@@ -209,22 +218,22 @@ impl AccessApp {
 
     pub(crate) fn ribbon_criar(&mut self, ui: &mut Ui) {
         group(ui, "Tabelas", |ui| {
-            if big_btn(ui, Icon::Table, "Estrutura\nda Tabela", false).clicked() {
+            if big_btn(ui, Icon::Design, "Estrutura\nda Tabela", false).clicked() {
                 self.nova_tabela_design();
             }
-            if big_btn(ui, Icon::Table, "Tabela\n(SQL)", false).clicked() {
+            if big_btn(ui, Icon::Sql, "Tabela\n(SQL)", false).clicked() {
                 self.nova_consulta_sql(
                     "CREATE TABLE nova_tabela (\n    id INTEGER PRIMARY KEY,\n    nome TEXT\n);",
                 );
             }
         });
         group(ui, "Consultas", |ui| {
-            if big_btn(ui, Icon::Query, "Consulta\nSQL", false).clicked() {
+            if big_btn(ui, Icon::Sql, "Consulta\nSQL", false).clicked() {
                 self.nova_consulta_sql("SELECT * FROM ");
             }
             if big_btn(
                 ui,
-                Icon::Badge("QD", C_PURPLE),
+                Icon::QueryDesign,
                 "Estrutura da\nConsulta",
                 false,
             )
@@ -237,12 +246,12 @@ impl AccessApp {
 
     pub(crate) fn ribbon_externos(&mut self, ui: &mut Ui) {
         group(ui, "Importar", |ui| {
-            if big_btn(ui, Icon::Badge("↓", C_BLUE), "Ficheiro\nCSV", false).clicked() {
+            if big_btn(ui, Icon::Import, "Ficheiro\nCSV", false).clicked() {
                 self.pedir_importar_csv();
             }
         });
         group(ui, "Exportar", |ui| {
-            if big_btn(ui, Icon::Badge("↑", C_ORANGE), "Ficheiro\nCSV", false).clicked() {
+            if big_btn(ui, Icon::Export, "Ficheiro\nCSV", false).clicked() {
                 self.pedir_exportar_csv();
             }
         });
@@ -250,13 +259,13 @@ impl AccessApp {
 
     pub(crate) fn ribbon_ferramentas(&mut self, ui: &mut Ui) {
         group(ui, "Ferramentas", |ui| {
-            if big_btn(ui, Icon::Badge("C", C_GREEN), "Compactar e\nReparar", false).clicked() {
+            if big_btn(ui, Icon::Compact, "Compactar e\nReparar", false).clicked() {
                 self.compactar_bd();
             }
-            if big_btn(ui, Icon::Badge("I", C_BLUE), "Índices", false).clicked() {
+            if big_btn(ui, Icon::Index, "Índices", false).clicked() {
                 self.abrir_indices();
             }
-            if big_btn(ui, Icon::Badge("R", C_ORANGE), "Relações", false).clicked() {
+            if big_btn(ui, Icon::Relations, "Relações", false).clicked() {
                 self.abrir_relacoes();
             }
         });
@@ -273,15 +282,15 @@ impl AccessApp {
         }
         self.grupo_vistas(ui);
         group(ui, "Campos e Colunas", |ui| {
-            if big_btn(ui, Icon::Badge("+", C_GREEN), "Novo\nCampo", false).clicked() {
+            if big_btn(ui, Icon::Plus, "Novo\nCampo", false).clicked() {
                 self.campo_na_estrutura(0);
             }
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::ZERO;
-                if small_btn(ui, Icon::Badge("R", C_BLUE), "Renomear Campo", false).clicked() {
+                if small_btn(ui, Icon::Edit, "Renomear Campo", false).clicked() {
                     self.campo_na_estrutura(1);
                 }
-                if small_btn(ui, Icon::Badge("x", C_RED), "Eliminar Campo", false).clicked() {
+                if small_btn(ui, Icon::Cross, "Eliminar Campo", false).clicked() {
                     self.campo_na_estrutura(2);
                 }
             });
@@ -296,7 +305,7 @@ impl AccessApp {
             .map_or(false, |q| q.modo_resultado);
         group(ui, "Execução", |ui| {
             if modo_resultado {
-                if big_btn(ui, Icon::Badge("D", C_BLUE), "Desenho", false).clicked() {
+                if big_btn(ui, Icon::Design, "Desenho", false).clicked() {
                     if let Some(doc) = self.docs.get_mut(self.active) {
                         if let Some(q) = doc.qbe.as_mut() {
                             q.modo_resultado = false;
@@ -306,11 +315,11 @@ impl AccessApp {
                     }
                 }
             } else {
-                if big_btn(ui, Icon::Badge(">", C_GREEN), "Executar", false).clicked() {
+                if big_btn(ui, Icon::Play, "Executar", false).clicked() {
                     self.qbe_executar_pendente = true;
                 }
             }
-            if big_btn(ui, Icon::Badge("P", C_BLUE), "Pré-visualizar\nSQL", false).clicked() {
+            if big_btn(ui, Icon::Eye, "Pré-visualizar\nSQL", false).clicked() {
                 self.qbe_gerar_sql(true);
                 if let Some(doc) = self.docs.get_mut(self.active) {
                     if let Some(q) = doc.qbe.as_mut() {
@@ -318,15 +327,15 @@ impl AccessApp {
                     }
                 }
             }
-            if big_btn(ui, Icon::Badge("G", C_GREEN), "Guardar\ncomo", false).clicked() {
+            if big_btn(ui, Icon::Save, "Guardar\ncomo", false).clicked() {
                 self.qbe_guardar_pendente = true;
             }
         });
         group(ui, "Tabelas", |ui| {
-            if big_btn(ui, Icon::Badge("+", C_GREEN), "Adicionar\nTabela", false).clicked() {
+            if big_btn(ui, Icon::Plus, "Adicionar\nTabela", false).clicked() {
                 self.qbe_add_table_aberto = true;
             }
-            if big_btn(ui, Icon::Badge("X", C_RED), "Limpar\nTudo", false).clicked() {
+            if big_btn(ui, Icon::Cross, "Limpar\nTudo", false).clicked() {
                 if let Some(doc) = self.docs.get_mut(self.active) {
                     if let Some(q) = doc.qbe.as_mut() {
                         q.tables.clear();
