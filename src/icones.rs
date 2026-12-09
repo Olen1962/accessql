@@ -32,6 +32,7 @@ pub(crate) enum Icon {
     Edit,
     Eye,
     Save,
+    Replace,
     /// Compatibilidade: etiqueta de texto num mosaico suave.
     Badge(&'static str, Color32),
 }
@@ -88,7 +89,9 @@ pub(crate) fn draw_icon(p: &egui::Painter, r: Rect, icon: Icon) {
     let w = (1.6 * u).clamp(1.1, 2.4);
     // Cor de cada ícone (toque de cor no ribbon; o resto fica neutro)
     let col = match icon {
-        Icon::Filter | Icon::Search | Icon::Undo | Icon::Redo | Icon::Save => ACCENT_DARK,
+        Icon::Filter | Icon::Search | Icon::Undo | Icon::Redo | Icon::Save | Icon::Replace => {
+            ACCENT_DARK
+        }
         Icon::Sigma | Icon::Relations => C_PURPLE,
         Icon::Compact | Icon::Eye => C_GREEN,
         Icon::Index | Icon::Cut => C_ORANGE,
@@ -339,6 +342,13 @@ pub(crate) fn draw_icon(p: &egui::Painter, r: Rect, icon: Icon) {
             p.rect_stroke(Rect::from_min_max(at(2.5, 2.5), at(13.5, 13.5)), 1.5 * u, st);
             p.rect_stroke(Rect::from_min_max(at(5.0, 2.5), at(11.0, 6.0)), 0.0, st);
             p.rect_stroke(Rect::from_min_max(at(4.5, 9.0), at(11.5, 13.5)), 0.0, st);
+        }
+        Icon::Replace => {
+            // duas setas em sentidos opostos
+            p.line_segment([at(2.5, 5.0), at(11.5, 5.0)], st);
+            tri(p, [at(10.0, 2.2), at(10.0, 7.8), at(14.0, 5.0)], col);
+            p.line_segment([at(13.5, 11.0), at(4.5, 11.0)], st);
+            tri(p, [at(6.0, 8.2), at(6.0, 13.8), at(2.0, 11.0)], col);
         }
         Icon::Badge(txt, col) => match txt {
             "E" => draw_icon(p, r, Icon::Design),

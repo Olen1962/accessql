@@ -478,6 +478,18 @@ impl AccessApp {
                 } else if editable && self.sel.0 < nrows {
                     commit = Some((self.sel.0, self.sel.1, String::new(), false));
                 }
+            } else if editable
+                && t.typed == " "
+                && self.sel.0 < nrows
+                && data
+                    .tipos
+                    .get(self.sel.1)
+                    .map_or(false, |t| crate::validacao::tipo_e_booleano(t))
+            {
+                // Espaço alterna a caixa de verificação do campo Sim/Não
+                let (r, c) = self.sel;
+                let novo = crate::validacao::alternar_booleano(&data.rows[r][c]);
+                commit = Some((r, c, novo.to_string(), false));
             } else if editable && (t.f2 || t.backspace || !t.typed.is_empty()) {
                 let (r, c) = self.sel;
                 let ini = if !t.typed.is_empty() {
@@ -504,6 +516,10 @@ impl AccessApp {
         let sel = self.sel;
         let row_sel = self.row_sel;
         let mut hit: Option<(usize, usize, bool)> = None;
+        let mut alternar: Option<(usize, usize)> = None;
+        let mut abrir_cal: Option<(usize, usize, Pos2)> = None;
+        let editando = self.edit.is_some();
+        let calendario_aberto = self.calendario.is_some();
         let mut gutter_hit: Option<usize> = None;
         let mut header_hit: Option<(usize, bool, Pos2)> = None;
         let mut resize_result: Option<(usize, f32)> = None;
@@ -511,6 +527,7 @@ impl AccessApp {
         {
             let cols = &data.cols;
             let rows = &data.rows;
+            let tipos = &data.tipos;
             let legendas = &data.legendas;
             let descricoes = &data.descricoes;
             let alinh = &data.alinhamentos;
@@ -620,18 +637,32 @@ impl AccessApp {
                             if !termo.is_empty() && rows[ri][ci].to_lowercase().contains(&termo) {
                                 p.rect_filled(cell.shrink(1.0), 0.0, rgb(0xFFF2A8));
                             }
-                            let (ax, al) = match alinh.get(ci).copied().unwrap_or(0) {
-                                2 => (cx + *w / 2.0, Align2::CENTER_CENTER),
-                                3 => (cx + *w - 6.0, Align2::RIGHT_CENTER),
-                                _ => (cx + 6.0, Align2::LEFT_CENTER),
-                            };
-                            p.with_clip_rect(cell.intersect(p.clip_rect())).text(
-                                Pos2::new(ax, y + rh / 2.0),
-                                al,
-                                &rows[ri][ci],
-                                FontId::proportional(13.0),
-                                TEXT,
-                            );
+                            let alin = alinh.get(ci).copied().unwrap_or(0);
+                            if tipos
+                                .get(ci)
+                                .map_or(false, |t| crate::validacao::tipo_e_booleano(t))
+                            {
+                                // campo Sim/Não: caixa de verificação em vez de texto
+                                desenhar_caixa(
+                                    &p,
+                                    caixa_rect(cx, *w, y, rh, alin),
+                                    crate::validacao::valor_booleano(&rows[ri][ci]),
+                                    editable,
+                                );
+                            } else {
+                                let (ax, al) = match alin {
+                                    2 => (cx + *w / 2.0, Align2::CENTER_CENTER),
+                                    3 => (cx + *w - 6.0, Align2::RIGHT_CENTER),
+                                    _ => (cx + 6.0, Align2::LEFT_CENTER),
+                                };
+                                p.with_clip_rect(cell.intersect(p.clip_rect())).text(
+                                    Pos2::new(ax, y + rh / 2.0),
+                                    al,
+                                    &rows[ri][ci],
+                                    FontId::proportional(13.0),
+                                    TEXT,
+                                );
+                            }
                             cx += *w;
                         }
                     }
@@ -652,6 +683,27 @@ impl AccessApp {
                                 0.0,
                                 Stroke::new(2.0_f32, CELL_BORDER),
                             );
+                        }
+                        // campo Data, Hora ou Data/Hora: ícone do seletor (ou F4)
+                        if let Some(modo) = tipos
+                            .get(sel.1)
+                            .and_then(|t| crate::calendario::modo_do_tipo(t))
+                        {
+                            if editable
+                                && !editando
+                                && !calendario_aberto
+                                && !row_sel
+                                && sel.0 < nrows
+                            {
+                                crate::calendario::desenhar_icone(
+                                    &p,
+                                    crate::calendario::icone_rect(cell),
+                                    modo,
+                                );
+                                if ui.input(|i| i.key_pressed(egui::Key::F4)) {
+                                    abrir_cal = Some((sel.0, sel.1, cell.left_bottom()));
+                                }
+                            }
                         }
                     }
         let mut fin: Option<(usize, usize, String, bool, bool)> = None;
@@ -877,7 +929,46 @@ impl AccessApp {
                             } else {
                                 match localizar(pos) {
                                     Some((ri, Some(ci))) => {
-                                        hit = Some((ri, ci, resp.double_clicked()))
+                                        let caixa = tipos
+                                            .get(ci)
+                                            .map_or(false, |t| crate::validacao::tipo_e_booleano(t));
+                                        // em campos Sim/Não o duplo clique não abre o editor de texto (usar F2)
+                                        hit = Some((ri, ci, resp.double_clicked() && !caixa));
+                                        if caixa && editable && ri < nrows && resp.clicked() {
+                                            let cx = o.x
+                                                + sw
+                                                + cols.iter().take(ci).map(|c| c.1).sum::<f32>();
+                                            let y = o.y + hh + rh * ri as f32;
+                                            let alin = alinh.get(ci).copied().unwrap_or(0);
+                                            if caixa_rect(cx, cols[ci].1, y, rh, alin)
+                                                .expand(3.0)
+                                                .contains(pos)
+                                            {
+                                                alternar = Some((ri, ci));
+                                            }
+                                        }
+                                        let e_data = tipos
+                                            .get(ci)
+                                            .map_or(false, |t| crate::calendario::modo_do_tipo(t).is_some());
+                                        if e_data
+                                            && editable
+                                            && !editando
+                                            && ri < nrows
+                                            && (ri, ci) == sel
+                                            && resp.clicked()
+                                        {
+                                            let cx = o.x
+                                                + sw
+                                                + cols.iter().take(ci).map(|c| c.1).sum::<f32>();
+                                            let y = o.y + hh + rh * ri as f32;
+                                            let cell = Rect::from_min_size(
+                                                Pos2::new(cx, y),
+                                                Vec2::new(cols[ci].1, rh),
+                                            );
+                                            if crate::calendario::icone_rect(cell).contains(pos) {
+                                                abrir_cal = Some((ri, ci, cell.left_bottom()));
+                                            }
+                                        }
                                     }
                                     Some((ri, None)) => gutter_hit = Some(ri),
                                     None => {}
@@ -934,6 +1025,12 @@ impl AccessApp {
                 });
             }
         }
+        if let Some((r, c)) = alternar {
+            if r < data.rows.len() && commit.is_none() {
+                let novo = crate::validacao::alternar_booleano(&data.rows[r][c]);
+                commit = Some((r, c, novo.to_string(), false));
+            }
+        }
         if let Some((r, c, t, adv)) = commit {
             self.gravar_celula(&mut data, &tabela, r, c, t);
             self.fechar_passo();
@@ -950,6 +1047,45 @@ impl AccessApp {
         if let Some((r, c, txt, por_registo)) = paste {
             self.colar_texto(&mut data, &tabela, r, c, &txt, por_registo);
             self.fechar_passo();
+        }
+        if let Some((r, c, pos)) = abrir_cal {
+            if r < data.rows.len() {
+                if let Some(modo) = data
+                    .tipos
+                    .get(c)
+                    .and_then(|t| crate::calendario::modo_do_tipo(t))
+                {
+                    self.calendario = Some(crate::calendario::Calendario::novo(
+                        index,
+                        r,
+                        c,
+                        pos,
+                        &data.rows[r][c],
+                        modo,
+                    ));
+                }
+            }
+        }
+        if let Some(mut cal) = self.calendario.take() {
+            // só vale para a célula que o abriu, neste separador e fora de edição
+            let valido = cal.doc == index
+                && cal.row < data.rows.len()
+                && self.sel == (cal.row, cal.col)
+                && self.edit.is_none();
+            if valido {
+                match crate::calendario::mostrar(ui.ctx(), &mut cal) {
+                    None => self.calendario = Some(cal),
+                    Some(crate::calendario::Acao::Fechar) => {}
+                    Some(crate::calendario::Acao::Gravar(novo)) => {
+                        self.gravar_celula(&mut data, &tabela, cal.row, cal.col, novo);
+                        self.fechar_passo();
+                    }
+                    Some(crate::calendario::Acao::Limpar) => {
+                        self.gravar_celula(&mut data, &tabela, cal.row, cal.col, String::new());
+                        self.fechar_passo();
+                    }
+                }
+            }
         }
         let total = data.rows.len();
         if let Some((hi, delta)) = resize_result {
@@ -1059,16 +1195,22 @@ impl AccessApp {
             }
             if let Some(db) = self.db.as_ref() {
                 if let Ok((campos, _)) = db.info_tabela(tabela) {
+                    let props = db.props_tabela(tabela).unwrap_or_default();
                     for &(j, ref nome, _) in &mapa {
                         let Some(campo) = campos.iter().find(|f| f.nome.eq_ignore_ascii_case(nome))
                         else {
                             continue;
                         };
+                        let tam = props.get(&nome.to_lowercase()).and_then(|p| p.tamanho);
                         for l in &linhas {
                             let v = l.get(j).map(String::as_str).unwrap_or("");
-                            if let Err(m) =
-                                crate::validacao::validar(&campo.tipo, campo.obrigatorio, v, nome)
-                            {
+                            if let Err(m) = crate::validacao::validar(
+                                &campo.tipo,
+                                campo.obrigatorio,
+                                tam,
+                                v,
+                                nome,
+                            ) {
                                 self.msg = m;
                                 return;
                             }
@@ -1129,7 +1271,10 @@ impl AccessApp {
                     }
                     let tipo = data.tipos.get(ci).map(String::as_str).unwrap_or("");
                     let obrig = data.obrig.get(ci).copied().unwrap_or(false);
-                    if let Err(m) = crate::validacao::validar(tipo, obrig, v, &data.cols[ci].0) {
+                    let tam = data.tamanhos.get(ci).copied().flatten();
+                    if let Err(m) =
+                        crate::validacao::validar(tipo, obrig, tam, v, &data.cols[ci].0)
+                    {
                         self.msg = m;
                         return;
                     }
@@ -1169,7 +1314,7 @@ impl AccessApp {
         }
     }
 
-    fn gravar_celula(
+    pub(crate) fn gravar_celula(
         &mut self,
         data: &mut TableData,
         tabela: &str,
@@ -1192,7 +1337,8 @@ impl AccessApp {
         let col = data.cols[c].0.clone();
         let tipo = data.tipos.get(c).map(String::as_str).unwrap_or("");
         let obrig = data.obrig.get(c).copied().unwrap_or(false);
-        if let Err(m) = crate::validacao::validar(tipo, obrig, &texto, &col) {
+        let tam = data.tamanhos.get(c).copied().flatten();
+        if let Err(m) = crate::validacao::validar(tipo, obrig, tam, &texto, &col) {
             self.msg = m;
             return;
         }
@@ -1513,4 +1659,71 @@ fn desenhar_dica(ctx: &egui::Context, pos: Pos2, texto: &str) {
         fonte,
         TEXT,
     );
+}
+
+/// Retângulo da caixa de verificação numa célula: centrada, ou à esquerda/direita
+/// conforme o alinhamento do campo (1 esquerda, 3 direita).
+fn caixa_rect(cx: f32, w: f32, y: f32, rh: f32, alin: u8) -> Rect {
+    let lado = 14.0;
+    let x = match alin {
+        1 => cx + 6.0,
+        3 => cx + w - 6.0 - lado,
+        _ => cx + (w - lado) / 2.0,
+    };
+    Rect::from_min_size(Pos2::new(x, y + (rh - lado) / 2.0), Vec2::splat(lado))
+}
+
+/// Desenha a caixa de verificação de um campo Sim/Não. `ativa` é falso nas folhas
+/// só de leitura (consultas), onde fica esbatida.
+fn desenhar_caixa(p: &egui::Painter, r: Rect, marcada: bool, ativa: bool) {
+    let (fundo, contorno) = if marcada {
+        (ACCENT, ACCENT_DARK)
+    } else {
+        (VIEW_BG, INPUT_BORDER_HOVER)
+    };
+    let (fundo, contorno) = if ativa {
+        (fundo, contorno)
+    } else {
+        (mix(fundo, Color32::WHITE, 0.3), mix(contorno, Color32::WHITE, 0.3))
+    };
+    p.rect_filled(r, 3.5, fundo);
+    p.rect_stroke(r, 3.5, Stroke::new(1.0_f32, contorno));
+    if marcada {
+        let u = r.width() / 14.0;
+        let c = r.center();
+        let pts = vec![
+            Pos2::new(r.left() + 3.2 * u, c.y + 0.2 * u),
+            Pos2::new(c.x - 0.9 * u, r.bottom() - 3.8 * u),
+            Pos2::new(r.right() - 3.0 * u, r.top() + 3.6 * u),
+        ];
+        p.add(egui::Shape::line(pts, Stroke::new(2.0_f32, Color32::WHITE)));
+    }
+}
+
+#[cfg(test)]
+mod testes_caixa {
+    use super::caixa_rect;
+
+    #[test]
+    fn caixa_centrada_fica_dentro_da_celula_e_ao_centro() {
+        let r = caixa_rect(100.0, 80.0, 50.0, 21.0, 0);
+        assert_eq!(r.center().x, 140.0);
+        assert_eq!(r.center().y, 60.5);
+        assert!(r.left() >= 100.0 && r.right() <= 180.0);
+    }
+
+    #[test]
+    fn caixa_acompanha_o_alinhamento_do_campo() {
+        let esq = caixa_rect(100.0, 80.0, 50.0, 21.0, 1);
+        let dir = caixa_rect(100.0, 80.0, 50.0, 21.0, 3);
+        assert_eq!(esq.left(), 106.0);
+        assert_eq!(dir.right(), 174.0);
+        assert!(esq.right() < dir.left());
+    }
+
+    #[test]
+    fn caixa_cabe_em_colunas_estreitas() {
+        let r = caixa_rect(0.0, 40.0, 0.0, 21.0, 0);
+        assert!(r.left() >= 0.0 && r.right() <= 40.0);
+    }
 }

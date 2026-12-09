@@ -1,6 +1,7 @@
 mod app;
 mod area_trabalho;
 mod backstage;
+mod calendario;
 mod consulta;
 mod csvio;
 mod db;
@@ -23,6 +24,7 @@ mod renomear;
 mod ribbon;
 mod sql_parser;
 mod status;
+mod substituir;
 mod tema;
 mod totais;
 mod validacao;

@@ -69,6 +69,23 @@ pub(crate) struct PropCampo {
     pub(crate) pesquisa: String,
 }
 
+/// Nome em português do tipo declarado no SQLite (para mostrar ao utilizador).
+/// Tipos desconhecidos mostram-se tal como estão.
+pub(crate) fn nome_do_tipo(tipo: &str) -> String {
+    match tipo.trim().to_ascii_uppercase().as_str() {
+        "TEXT" => "Texto".into(),
+        "INTEGER" => "Número inteiro".into(),
+        "REAL" => "Número decimal".into(),
+        "NUMERIC" => "Número exato".into(),
+        "DATE" => "Data".into(),
+        "TIME" => "Hora".into(),
+        "DATETIME" => "Data/Hora".into(),
+        "BOOLEAN" => "Sim/Não".into(),
+        "BLOB" => "Binário".into(),
+        _ => tipo.trim().to_string(),
+    }
+}
+
 /// Alinhamentos oferecidos: (valor guardado, texto mostrado).
 pub(crate) const ALINHAMENTOS: [(&str, &str); 4] = [
     ("", "Automático"),
@@ -465,6 +482,83 @@ mod testes {
         let j = d.cols.iter().position(|c| c.0 == "ID").unwrap();
         assert_eq!(d.legendas[j], "");
         assert_eq!(d.alinhamentos[j], 0);
+    }
+
+    #[test]
+    fn nomes_dos_tipos_em_portugues() {
+        assert_eq!(nome_do_tipo("TEXT"), "Texto");
+        assert_eq!(nome_do_tipo("boolean"), "Sim/Não");
+        assert_eq!(nome_do_tipo(" DATETIME "), "Data/Hora");
+        assert_eq!(nome_do_tipo("VARCHAR(50)"), "VARCHAR(50)");
+        for t in crate::db::TIPOS {
+            assert_ne!(nome_do_tipo(t), t, "{} sem nome em português", t);
+        }
+    }
+
+    #[test]
+    fn tamanho_maximo_chega_aos_dados_e_bloqueia_texto_longo() {
+        let db = bd();
+        db.gravar_props(
+            "Clientes",
+            "Nome",
+            &PropCampo {
+                tamanho: Some(4),
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let d = db.load("Clientes", true).unwrap();
+        let i = d.cols.iter().position(|c| c.0 == "Nome").unwrap();
+        let j = d.cols.iter().position(|c| c.0 == "ID").unwrap();
+        assert_eq!(d.tamanhos[i], Some(4));
+        assert_eq!(d.tamanhos[j], None);
+        let tipo = &d.tipos[i];
+        assert!(crate::validacao::validar(tipo, false, d.tamanhos[i], "Ana", "Nome").is_ok());
+        assert!(crate::validacao::validar(tipo, false, d.tamanhos[i], "Ana Maria", "Nome").is_err());
+    }
+
+    #[test]
+    fn consultas_trazem_o_tipo_das_colunas_de_origem() {
+        let db = bd();
+        db.conn
+            .execute_batch(
+                "CREATE TABLE t (id INTEGER PRIMARY KEY, ok BOOLEAN, h TIME, nome TEXT);
+                 CREATE VIEW v AS SELECT ok, h, nome FROM t;
+                 INSERT INTO t (ok, h, nome) VALUES (1, '14:30', 'x');",
+            )
+            .unwrap();
+        // consulta guardada
+        let d = db.load("v", false).unwrap();
+        assert_eq!(d.tipos, vec!["BOOLEAN", "TIME", "TEXT"]);
+        // resultado de SQL: colunas diretas têm tipo, expressões não
+        let r = db.executar("SELECT ok, h FROM t").unwrap();
+        assert_eq!(r.dados.unwrap().tipos, vec!["BOOLEAN", "TIME"]);
+        let r = db.executar("SELECT ok + 1 AS x FROM t").unwrap();
+        assert_eq!(r.dados.unwrap().tipos, vec![""]);
+    }
+
+    #[test]
+    fn tipo_hora_e_aceite_ao_criar_tabelas() {
+        let db = Database::em_memoria().unwrap();
+        db.criar_tabela(
+            "Horarios",
+            &[
+                Campo {
+                    nome: "ID".into(),
+                    tipo: "INTEGER".into(),
+                    pk: true,
+                    ..Default::default()
+                },
+                Campo {
+                    nome: "Entrada".into(),
+                    tipo: "TIME".into(),
+                    ..Default::default()
+                },
+            ],
+        )
+        .unwrap();
+        let (campos, _) = db.info_tabela("Horarios").unwrap();
+        assert!(campos.iter().any(|c| c.nome == "Entrada" && c.tipo == "TIME"));
     }
 
     #[test]

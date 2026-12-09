@@ -86,7 +86,7 @@ impl Doc {
 
 pub(crate) fn a_escrever(ctx: &egui::Context) -> bool {
     ctx.memory(|m| {
-        matches!(m.focused(), Some(id) if ["nav_filter", "rec_search", "sql_editor", "nome_consulta", "nome_objeto", "nome_duplicar", "filtro_texto", "csv_nome_novo", "nome_indice"]
+        matches!(m.focused(), Some(id) if ["nav_filter", "rec_search", "sql_editor", "nome_consulta", "nome_objeto", "nome_duplicar", "filtro_texto", "csv_nome_novo", "nome_indice", "subst_localizar", "subst_substituir"]
             .iter()
             .any(|n| id == egui::Id::new(*n)))
     })
@@ -112,6 +112,8 @@ pub(crate) struct AccessApp {
     pub(crate) nav: Vec<NavGroup>,
     pub(crate) nav_open: [bool; 2],
     pub(crate) nav_sel: Option<(usize, usize)>,
+    /// Todos os objetos selecionados no painel (vazio = só `nav_sel`).
+    pub(crate) nav_multi: Vec<(usize, usize)>,
     pub(crate) docs: Vec<Doc>,
     pub(crate) active: usize,
     pub(crate) sel: (usize, usize),
@@ -148,6 +150,11 @@ pub(crate) struct AccessApp {
     pub(crate) indices: Option<crate::indices::EstIndices>,
     pub(crate) relacoes: Option<crate::relacoes::EstRelacoes>,
     pub(crate) eliminar_obj: Option<crate::eliminar_obj::EliminarObj>,
+    pub(crate) eliminar_varios: Option<crate::eliminar_obj::EliminarVarios>,
+    /// Calendário aberto sobre uma célula de data da folha de dados.
+    pub(crate) calendario: Option<crate::calendario::Calendario>,
+    /// Janela «Localizar e Substituir».
+    pub(crate) substituir: Option<crate::substituir::EstSubstituir>,
 }
 
 impl AccessApp {
@@ -168,6 +175,7 @@ impl AccessApp {
             nav_filter: String::new(),
             nav_open: [true; 2],
             nav_sel: None,
+            nav_multi: Vec::new(),
             docs: Vec::new(),
             active: 0,
             sel: (0, 1),
@@ -204,6 +212,9 @@ impl AccessApp {
             indices: None,
             relacoes: None,
             eliminar_obj: None,
+            eliminar_varios: None,
+            calendario: None,
+            substituir: None,
         };
         app.refresh_nav();
         app
@@ -264,6 +275,7 @@ impl AccessApp {
             },
         ];
         self.nav_sel = None;
+        self.nav_multi.clear();
     }
 
     pub(crate) fn procurar_objeto(&self, nome: &str) -> Option<usize> {

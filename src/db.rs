@@ -28,6 +28,8 @@ pub(crate) struct TableData {
     pub(crate) descricoes: Vec<String>,
     /// Alinhamento de cada coluna: 0 automático, 1 esquerda, 2 centro, 3 direita.
     pub(crate) alinhamentos: Vec<u8>,
+    /// Número máximo de caracteres de cada coluna de texto (`None` = sem limite).
+    pub(crate) tamanhos: Vec<Option<i64>>,
 }
 
 /// Um campo (coluna) de uma tabela, tal como aparece na Vista Estrutura.
@@ -73,8 +75,8 @@ pub(crate) struct Indice {
 }
 
 /// Tipos de dados oferecidos (nomes declarados do SQLite).
-pub(crate) const TIPOS: [&str; 8] = [
-    "TEXT", "INTEGER", "REAL", "NUMERIC", "DATE", "DATETIME", "BOOLEAN", "BLOB",
+pub(crate) const TIPOS: [&str; 9] = [
+    "TEXT", "INTEGER", "REAL", "NUMERIC", "DATE", "TIME", "DATETIME", "BOOLEAN", "BLOB",
 ];
 
 /// Máximo de linhas mostradas no resultado de uma consulta SQL.
@@ -98,6 +100,72 @@ pub(crate) fn quote(id: &str) -> String {
 }
 
 /// Mensagens de erro do SQLite em português, para a barra de estado.
+/// Junta nomes em português: «A», «A» e «B», «A», «B» e «C».
+pub(crate) fn lista_pt(nomes: &[String]) -> String {
+    let q: Vec<String> = nomes.iter().map(|n| format!("«{}»", n)).collect();
+    match q.len() {
+        0 => String::new(),
+        1 => q[0].clone(),
+        n => format!("{} e {}", q[..n - 1].join(", "), q[n - 1]),
+    }
+}
+
+/// Traduz o erro do SQLite ao eliminar um campo, explicando o que o impede.
+/// `vistas` são as consultas guardadas que usam o campo (para o erro de consulta).
+/// Devolve `None` se o erro não for um dos conhecidos.
+pub(crate) fn traduz_erro_eliminar_campo(
+    bruto: &str,
+    campo: &str,
+    vistas: &[String],
+) -> Option<String> {
+    let m = if bruto.contains("cannot drop PRIMARY KEY column") {
+        format!(
+            "O campo «{}» faz parte da chave primária: não pode ser eliminado",
+            campo
+        )
+    } else if bruto.contains("cannot drop UNIQUE column") {
+        format!(
+            "O campo «{}» tem uma restrição de unicidade (UNIQUE): não pode ser eliminado",
+            campo
+        )
+    } else if bruto.contains("error in view") {
+        match vistas.len() {
+            0 => format!(
+                "O campo «{}» é usado por uma consulta guardada: altere ou elimine essa consulta primeiro",
+                campo
+            ),
+            1 => format!(
+                "O campo «{}» é usado pela consulta {}: altere-a ou elimine-a primeiro",
+                campo,
+                lista_pt(vistas)
+            ),
+            _ => format!(
+                "O campo «{}» é usado pelas consultas {}: altere-as ou elimine-as primeiro",
+                campo,
+                lista_pt(vistas)
+            ),
+        }
+    } else if bruto.contains("error in index") {
+        format!(
+            "O campo «{}» é usado por um índice: elimine primeiro o índice (Ferramentas de Bases de Dados → Índices)",
+            campo
+        )
+    } else if bruto.contains("error in trigger") {
+        format!(
+            "O campo «{}» é usado por um gatilho: elimine primeiro o gatilho",
+            campo
+        )
+    } else if bruto.contains("error in table") {
+        format!(
+            "O campo «{}» é usado numa restrição da tabela (verificação ou relação): não pode ser eliminado",
+            campo
+        )
+    } else {
+        return None;
+    };
+    Some(m)
+}
+
 pub(crate) fn traduz(e: rusqlite::Error) -> String {
     let s = e.to_string();
     if s.contains("not a database") || s.contains("encrypted") {
@@ -239,6 +307,15 @@ fn ler(
         .skip(skip)
         .map(String::from)
         .collect();
+    // Tipo declarado de cada coluna de origem (vazio nas expressões). Nas tabelas é
+    // substituído mais abaixo pelo que vem do catálogo. Requer a feature
+    // `column_decltype` do rusqlite.
+    let tipos: Vec<String> = stmt
+        .columns()
+        .iter()
+        .skip(skip)
+        .map(|c| c.decl_type().unwrap_or("").to_string())
+        .collect();
     let mut rows_out: Vec<Vec<String>> = Vec::new();
     let mut rowids: Vec<i64> = Vec::new();
     let mut truncado = false;
@@ -267,7 +344,7 @@ fn ler(
         .collect();
     Ok(TableData {
         cols,
-        tipos: Vec::new(),
+        tipos,
         obrig: Vec::new(),
         rows: rows_out,
         rowids,
@@ -276,6 +353,7 @@ fn ler(
         legendas: Vec::new(),
         descricoes: Vec::new(),
         alinhamentos: Vec::new(),
+        tamanhos: Vec::new(),
     })
 }
 
@@ -1639,6 +1717,11 @@ impl Database {
                 .iter()
                 .map(|(n, _)| prop(n).map(|p| p.alinhamento_codigo()).unwrap_or(0))
                 .collect();
+            dados.tamanhos = dados
+                .cols
+                .iter()
+                .map(|(n, _)| prop(n).and_then(|p| p.tamanho))
+                .collect();
         }
         Ok(dados)
     }
@@ -1961,9 +2044,46 @@ impl Database {
         Ok(())
     }
 
+    /// Consultas guardadas que mencionam a tabela e o campo (critério textual, como
+    /// em `consultas_que_mencionam`; pode apanhar uma consulta que só usa um campo
+    /// com o mesmo nome de outra tabela).
+    pub(crate) fn consultas_que_usam_campo(
+        &self,
+        tabela: &str,
+        campo: &str,
+    ) -> Result<Vec<String>, String> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT name, sql FROM sqlite_master WHERE type = 'view' ORDER BY name COLLATE NOCASE")
+            .map_err(traduz)?;
+        let it = stmt
+            .query_map([], |r| {
+                Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, Option<String>>(1)?.unwrap_or_default(),
+                ))
+            })
+            .map_err(traduz)?;
+        Ok(it
+            .flatten()
+            .filter(|(_, sql)| menciona(sql, tabela) && menciona(sql, campo))
+            .map(|(n, _)| n)
+            .collect())
+    }
+
     pub(crate) fn eliminar_campo(&self, tabela: &str, campo: &str) -> Result<(), String> {
         let sql = format!("ALTER TABLE {} DROP COLUMN {}", quote(tabela), quote(campo));
-        self.conn.execute_batch(&sql).map_err(traduz)?;
+        if let Err(e) = self.conn.execute_batch(&sql) {
+            let bruto = e.to_string();
+            let vistas = if bruto.contains("error in view") {
+                self.consultas_que_usam_campo(tabela, campo)
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+            return Err(traduz_erro_eliminar_campo(&bruto, campo, &vistas)
+                .unwrap_or_else(|| traduz(e)));
+        }
         let _ = self.meta_apagar_campo(tabela, campo);
         Ok(())
     }
@@ -2700,6 +2820,93 @@ impl Database {
     }
 
     /// Elimina uma tabela (com os seus índices) ou uma consulta guardada.
+    /// Relações que impedem eliminar `tabelas` de uma só vez: chaves estrangeiras de
+    /// tabelas que **não** estão no lote e que apontam para alguma que está.
+    /// Cada entrada é (tabela referida, tabela que guarda a relação, campos).
+    pub(crate) fn bloqueios_em_lote(
+        &self,
+        tabelas: &[String],
+    ) -> Result<Vec<(String, String, String)>, String> {
+        let no_lote = |n: &str| tabelas.iter().any(|t| t.eq_ignore_ascii_case(n));
+        let mut out: Vec<(String, String, String)> = Vec::new();
+        for r in self
+            .lista_relacoes()?
+            .iter()
+            .filter(|r| no_lote(&r.ref_tabela) && !no_lote(&r.tabela))
+        {
+            let item = (r.ref_tabela.clone(), r.tabela.clone(), r.colunas.clone());
+            if !out.contains(&item) {
+                out.push(item);
+            }
+        }
+        Ok(out)
+    }
+
+    /// Elimina várias tabelas e consultas de uma vez (`true` = tabela, `false` = consulta).
+    /// Tudo ou nada: corre numa só transação e, se algo falhar, nada é eliminado.
+    /// Recusa o lote se alguma tabela de fora o referir (ver `bloqueios_em_lote`).
+    pub(crate) fn eliminar_objetos(&self, itens: &[(bool, String)]) -> Result<(), String> {
+        if itens.is_empty() {
+            return Ok(());
+        }
+        let tabelas: Vec<String> = itens
+            .iter()
+            .filter(|(t, _)| *t)
+            .map(|(_, n)| n.clone())
+            .collect();
+        if let Some((pai, filha, campos)) = self.bloqueios_em_lote(&tabelas)?.first() {
+            return Err(format!(
+                "A tabela «{}» é referida por «{}» (campo {}): elimine primeiro «{}» ou inclua-a na seleção",
+                pai, filha, campos, filha
+            ));
+        }
+        // `PRAGMA foreign_keys` não muda dentro de uma transação: desliga-se antes e repõe-se depois
+        // (pai e filha eliminadas juntas não devem falhar pela ordem).
+        let fk: i64 = self
+            .conn
+            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+            .map_err(traduz)?;
+        if fk != 0 {
+            self.conn
+                .execute_batch("PRAGMA foreign_keys = OFF;")
+                .map_err(traduz)?;
+        }
+        let mut res: Result<(), String> = self.conn.execute_batch("BEGIN").map_err(traduz);
+        if res.is_ok() {
+            // consultas primeiro, depois tabelas
+            let ordem = itens
+                .iter()
+                .filter(|(t, _)| !*t)
+                .chain(itens.iter().filter(|(t, _)| *t));
+            for (tabela, nome) in ordem {
+                let sql = format!(
+                    "DROP {} {}",
+                    if *tabela { "TABLE" } else { "VIEW" },
+                    quote(nome)
+                );
+                if let Err(e) = self.conn.execute_batch(&sql) {
+                    res = Err(traduz(e));
+                    break;
+                }
+            }
+            if res.is_ok() {
+                res = self.conn.execute_batch("COMMIT").map_err(traduz);
+            }
+            if res.is_err() {
+                let _ = self.conn.execute_batch("ROLLBACK");
+            }
+        }
+        if fk != 0 {
+            let _ = self.conn.execute_batch("PRAGMA foreign_keys = ON;");
+        }
+        if res.is_ok() {
+            for t in &tabelas {
+                let _ = self.meta_apagar_tabela(t);
+            }
+        }
+        res
+    }
+
     pub(crate) fn eliminar_objeto(&self, tabela: bool, nome: &str) -> Result<(), String> {
         let sql = format!(
             "DROP {} {}",

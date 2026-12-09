@@ -62,7 +62,8 @@ desktop clássicos.
 -   `eframe = 0.29`, com `default-features = false` e as features
     `default_fonts`, `glow`, `x11`.
 -   `rfd = 0.15` para diálogos de ficheiros.
--   `rusqlite = { version = "0.32", features = ["bundled"] }`.
+-   `rusqlite = { version = "0.32", features = ["bundled", "column_decltype"] }`
+    (`column_decltype` dá o tipo declarado das colunas de uma consulta).
 -   Pacote/binário: `accessql`.
 -   Extensão dos ficheiros de bases de dados: `.accsql`.
 -   API do egui 0.29: `Rounding` (não `CornerRadius`), `Margin` com
@@ -164,6 +165,10 @@ desktop clássicos.
 
   `desfazer.rs`                       Histórico de desfazer/refazer
 
+  `calendario.rs`                     Seletor de data e cálculo de datas
+
+  `substituir.rs`                     Localizar e substituir (Ctrl+H)
+
   `destak.rs`                         Destacar/ancorar documentos em
                                       janelas flutuantes (incompleto)
 
@@ -263,6 +268,25 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
     Em teclados portugueses, o código também considera Ctrl+Minus.
 -   Delete na célula significa limpar o valor (NULL), não eliminar o
     registo. Para eliminar um registo, usar o seletor de registo.
+-   Campos Sim/Não (`BOOLEAN`, `BOOL`, `YESNO`) mostram uma caixa de
+    verificação: clique na caixa ou Espaço alternam entre `1` e `0` pela
+    gravação normal (validação e desfazer). Valores antigos como «sim»,
+    «true» ou «falso» também são reconhecidos; vazio conta como «Não».
+    O duplo clique não abre o editor nestes campos (usar F2). Nas
+    consultas o valor aparece como texto (as colunas das consultas não
+    têm tipo); em tabelas só de leitura a caixa fica esbatida.
+-   Campos Data (`DATE`), Hora (`TIME`) e Data/Hora (`DATETIME`,
+    `TIMESTAMP`): a célula selecionada mostra um ícone (calendário ou
+    relógio) ou F4 abre o seletor. Data: escolher um dia grava
+    `AAAA-MM-DD`. Data/Hora: calendário com horas e minutos; «OK» grava
+    `AAAA-MM-DD HH:MM` (os segundos só se o valor original os tinha).
+    Hora: só horas e minutos; «OK» grava `HH:MM`. «Hoje»/«Agora» usam a
+    hora local (comando `date`; UTC se falhar). «Limpar» grava vazio.
+    Validação do tipo Hora: `HH:MM` ou `HH:MM:SS`. O cálculo de datas
+    está em `calendario.rs`, sem bibliotecas externas.
+-   Nas **consultas**, o tipo de cada coluna é o tipo declarado da coluna
+    de origem (vazio nas expressões), por isso os campos Sim/Não mostram
+    a caixa (esbatida, só de leitura).
 
 ### 5.5. Desfazer e refazer
 
@@ -290,6 +314,13 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
     filtradas com realce.
 -   «Procurar» pesquisa em memória nas linhas carregadas, realça os
     resultados e usa Enter para avançar para a ocorrência seguinte.
+-   **Localizar e Substituir (Ctrl+H ou botão «Substituir»):** janela não
+    modal, sobre o separador ativo. Procura no campo atual ou em todos,
+    com coincidência em qualquer parte, campo inteiro ou início, e com ou
+    sem distinção de maiúsculas (acentos contam como letras diferentes).
+    «Substituir» troca a célula atual e passa à seguinte. «Substituir
+    tudo» valida todas as células antes de gravar (se uma falhar, nada
+    muda) e fica num só passo do histórico. Em consultas só se localiza.
 
 ### 5.7. Validação
 
@@ -304,8 +335,11 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
     Uma colagem ou importação inválida não grava parcialmente os dados.
 -   `UNIQUE`, `CHECK` e chaves estrangeiras continuam a ser validados
     pelo SQLite; as mensagens relevantes são traduzidas para português.
--   Quando existirem propriedades de campo (5.14), a validação passa a
-    ler também a regra e o texto de validação.
+-   O tamanho máximo (propriedade do campo, 5.14) limita o número de
+    caracteres dos campos de texto na edição, colagem e importação CSV.
+    Conta caracteres, não bytes, e não altera registos já gravados.
+-   Regra e texto de validação (propriedades do campo) ainda por ligar
+    a esta validação.
 
 ### 5.8. CSV
 
@@ -348,6 +382,12 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
     restrições que o catálogo SQLite não devolve integralmente.
 -   As restrições de tabela existentes são apresentadas para consulta,
     não para edição direta.
+-   Eliminar um campo é recusado pelo próprio SQLite se o campo for a
+    chave primária, tiver `UNIQUE`, estiver num índice, gatilho,
+    restrição ou **consulta guardada**; a operação falha por inteiro. A
+    aplicação traduz o erro e, no caso das consultas, diz quais usam o
+    campo (critério textual). Consultas ainda não guardadas (separador SQL
+    ou QBE) não estão protegidas. Eliminar uma **tabela** só avisa (5.12).
 
 ### 5.10. Chaves estrangeiras e relações
 
@@ -402,6 +442,14 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
     limpa o histórico.
 -   A eliminação avisa sobre consultas que mencionam o objeto, mas não
     bloqueia por esse motivo.
+-   **Seleção múltipla (2026-12-03):** no painel de navegação, Ctrl+clique
+    acrescenta/retira, Shift+clique seleciona o intervalo (tabelas e
+    consultas, pela ordem do painel) e Ctrl+A seleciona tudo. Delete ou
+    «Eliminar N objetos» abrem um só diálogo com a lista. A eliminação em
+    lote é tudo ou nada, numa transação (`Database::eliminar_objetos`).
+    Uma tabela só é bloqueada se for referida por uma tabela de fora da
+    seleção (`bloqueios_em_lote`); pai e filha juntas passam. Renomear
+    (F2) e duplicar (Ctrl+D) exigem um só objeto selecionado.
 
 ### 5.13. Consulta por desenho (QBE)
 
@@ -537,6 +585,21 @@ tarefas, testes, ficheiros e pendências deve ficar no `CHECKLIST.md`.
     `_accsql_*` (5.14).
 -   **2026-12-02 (passo 11):** camada de metadados dos campos
     (`meta.rs` + ligações em `db.rs`); 30/30 testes.
+-   **2026-12-03:** seleção múltipla de objetos e eliminação em lote.
+-   **2026-12-03 (passo 14):** caixas de verificação Sim/Não na folha de
+    dados; 54/54 testes e testes manuais confirmados.
+-   **2026-12-03 (passo 15):** seletor de data nos campos Data e
+    Data/Hora; 63/63 testes.
+-   **2026-12-03 (passo 16):** tipo Hora, seletor de hora e de
+    data/hora, tipos nas consultas; 69/69 testes e testes manuais
+    confirmados.
+-   **2026-12-03 (passo 18):** localizar e substituir; 81/81 testes e
+    testes manuais confirmados.
+-   **2026-12-03 (passo 17):** mensagens claras ao eliminar campos
+    protegidos pelo esquema (consultas, chave primária, UNIQUE,
+    índices); 73/73 testes e testes manuais confirmados.
+-   **2026-12-03 (passo 13):** tamanho máximo do texto na validação e
+    nomes dos tipos em português; por compilar e testar.
 -   **2026-12-03 (passo 12):** painel de propriedades do campo (legenda,
     descrição, alinhamento) na Vista Estrutura, com efeito na folha de
-    dados; por compilar e testar.
+    dados; validado à mão (a dica do cabeçalho é desenhada à mão).

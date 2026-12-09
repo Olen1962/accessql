@@ -226,14 +226,16 @@ fn validar_linhas(
     campos: &[Campo],
     mapa: &[(usize, String, bool)],
     dados: &[Vec<String>],
+    props: &std::collections::HashMap<String, crate::meta::PropCampo>,
 ) -> Result<(), String> {
     for &(ci, ref nome, _) in mapa {
         let Some(campo) = campos.iter().find(|f| f.nome.eq_ignore_ascii_case(nome)) else {
             continue;
         };
+        let tam = props.get(&nome.to_lowercase()).and_then(|p| p.tamanho);
         for (k, linha) in dados.iter().enumerate() {
             let valor = linha.get(ci).map(String::as_str).unwrap_or("");
-            crate::validacao::validar(&campo.tipo, campo.obrigatorio, valor, nome)
+            crate::validacao::validar(&campo.tipo, campo.obrigatorio, tam, valor, nome)
                 .map_err(|m| format!("Linha {} de dados: {}", k + 1, m))?;
         }
     }
@@ -595,7 +597,8 @@ impl AccessApp {
             let mapa: Vec<(usize, String, bool)> = (0..ncols)
                 .map(|i| (i, nomes[i].clone(), tipos[i] != "TEXT"))
                 .collect();
-            validar_linhas(&campos, &mapa, dados)?;
+            // tabela nova: ainda não há propriedades guardadas
+            validar_linhas(&campos, &mapa, dados, &std::collections::HashMap::new())?;
             let nome = imp.nome_novo.trim().to_string();
             let n = {
                 let db = self.db.as_ref().ok_or("Nenhuma base de dados aberta")?;
@@ -648,7 +651,12 @@ impl AccessApp {
                         .into(),
                 );
             }
-            validar_linhas(&campos, &mapa, dados)?;
+            let props = self
+                .db
+                .as_ref()
+                .and_then(|db| db.props_tabela(&destino).ok())
+                .unwrap_or_default();
+            validar_linhas(&campos, &mapa, dados, &props)?;
             let n = self
                 .db
                 .as_ref()

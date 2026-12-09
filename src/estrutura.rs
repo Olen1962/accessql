@@ -3,7 +3,7 @@ use crate::{
     db::{restricoes_tabela, Campo, TIPOS},
     estado::*,
     icones::Icon,
-    meta::{PropCampo, ALINHAMENTOS},
+    meta::{nome_do_tipo, PropCampo, ALINHAMENTOS},
     tema::*,
     widgets::{big_btn, group},
 };
@@ -77,11 +77,11 @@ fn combo_fk(
 
 fn combo_tipo(ui: &mut Ui, id: impl std::hash::Hash, valor: &mut String) {
     egui::ComboBox::from_id_salt(id)
-        .width(100.0)
-        .selected_text(valor.clone())
+        .width(130.0)
+        .selected_text(nome_do_tipo(valor))
         .show_ui(ui, |ui| {
             for t in TIPOS {
-                ui.selectable_value(&mut *valor, t.to_string(), t);
+                ui.selectable_value(&mut *valor, t.to_string(), nome_do_tipo(t));
             }
         });
 }
@@ -419,7 +419,7 @@ impl AccessApp {
                                 if ok { if let Some((_, t)) = &est.renomear { ac = Some(Ac::Renomear(i, t.clone())); } }
                                 if cancelar { est.renomear = None; }
                             } else if ui.selectable_label(est.sel == Some(i), &c.nome).clicked() { est.sel = Some(i); }
-                            ui.label(&c.tipo);
+                            ui.label(nome_do_tipo(&c.tipo));
                             ui.label(if c.obrigatorio { "Sim" } else { "Não" });
                             ui.label(&c.omissao);
                             ui.label(if c.pk { "Sim" } else { "" });
@@ -441,6 +441,7 @@ impl AccessApp {
             if !est.nova {
                 if let Some(i) = est.sel.filter(|&i| i < est.campos.len()) {
                     let campo = est.campos[i].nome.clone();
+                    let eh_texto = crate::validacao::tipo_e_texto(&est.campos[i].tipo);
                     let mudou = match &est.props_edit {
                         Some((n, _)) => !n.eq_ignore_ascii_case(&campo),
                         None => true,
@@ -499,7 +500,27 @@ impl AccessApp {
                                                 }
                                             });
                                         ui.end_row();
+                                        if eh_texto {
+                                            ui.label("Tamanho máximo");
+                                            ui.horizontal(|ui| {
+                                                let mut limitar = p.tamanho.is_some();
+                                                if ui.checkbox(&mut limitar, "Limitar a").changed() {
+                                                    p.tamanho = if limitar { Some(255) } else { None };
+                                                }
+                                                if let Some(t) = p.tamanho.as_mut() {
+                                                    ui.add(
+                                                        egui::DragValue::new(t)
+                                                            .range(1..=1_000_000)
+                                                            .suffix(" caracteres"),
+                                                    );
+                                                }
+                                            });
+                                            ui.end_row();
+                                        }
                                     });
+                                if eh_texto && p.tamanho.is_some() {
+                                    ui.weak("O limite aplica-se à edição, colagem e importação; não altera os registos já gravados.");
+                                }
                                 ui.add_space(4.0);
                                 let alterado = *p != guardado;
                                 ui.horizontal(|ui| {

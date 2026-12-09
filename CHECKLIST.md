@@ -40,12 +40,13 @@ o seu nome, aspeto, ícones ou textos. Nada disto aparece na interface.
 
 ## 1. Em curso / por validar
 
--   [w] **Visual GTK4/Adwaita** em 10 ficheiros (`tema`, `widgets`,
+-   [c] **Visual GTK4/Adwaita** em 10 ficheiros (`tema`, `widgets`,
         `icones`, `ribbon`, `area_trabalho`, `estado`, `backstage`,
-        `consulta`, `eliminar_obj`, `estrutura`)
-    -   [ ] `cargo check --locked` sem erros nem avisos
-    -   [ ] `cargo run`: rever ribbon, separadores, folha de dados,
-            backstage e diálogos
+        `consulta`, `eliminar_obj`, `estrutura`); falta commit
+    -   [x] `cargo check --locked` sem erros nem avisos
+    -   [x] `cargo run`: ribbon, separadores e folha de dados revistos
+            (barra de registos corrigida)
+    -   [ ] Rever backstage e diálogos
     -   [ ] Testar teclado no X11 (Backspace, setas, `ç`, `ã`)
     -   [ ] Adaptar `navegacao.rs` e `status.rs` (por receber)
     -   [ ] Decidir se se mantém a barra de título do sistema ou se se
@@ -73,16 +74,35 @@ Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
     -   [x] `mod meta;` em `main.rs`
     -   [x] `cargo check --locked` sem erros nem avisos
     -   [x] `cargo test --locked`: 30/30 (10 testes novos em `meta.rs`)
+    -   [ ] Teste manual do passo 11 (criar/renomear/duplicar/eliminar
+            tabela e campo; recusar `_accsql_x`): feito em conjunto com
+            o do passo 12, confirmar
     -   [ ] Teste manual: abrir uma base existente, criar/renomear/
             duplicar/eliminar tabela e campo, e confirmar que `_accsql_*`
             não aparece no painel de navegação
     -   [ ] Retirar `#![allow(dead_code)]` de `meta.rs` quando a Vista
             Estrutura usar `PropCampo` (TAB-20)
--   [ ] TAB-02 Texto curto (1–255 caracteres) → `TEXT` + tamanho validado
--   [ ] TAB-03 Texto longo → `TEXT`
+-   [w] TAB-02 Texto com tamanho máximo opcional → `TEXT` + limite de
+        caracteres validado na edição, colagem e importação CSV (passo
+        13). O limite é por campo e opcional, não fixo em 255
+    -   [x] `cargo check --locked` sem erros nem avisos
+    -   [x] `cargo test --locked`: 36/36 (4 testes novos)
+    -   [x] Teste manual: edição, colagem e importação CSV com limite
+            (a importação recusa e indica a linha); registos já
+            existentes que excedem o limite não são afetados nem dão erro
+    -   [ ] Teste manual: limite em campo com acentos («ção» conta 3)
+    -   [ ] Teste manual: campo que não é de texto não mostra «Tamanho
+            máximo»
+-   [w] TAB-03 Texto longo → `TEXT` sem limite (é o texto sem tamanho
+        máximo)
+-   [w] TAB-14 Nomes dos tipos em português na Vista Estrutura (Texto,
+        Número inteiro, Número decimal, Número exato, Data, Data/Hora,
+        Sim/Não, Binário); o SQLite continua a guardar o tipo original
 -   [ ] TAB-04 Número: Byte, Inteiro, Inteiro longo, Simples, Duplo,
         Decimal → `INTEGER`/`REAL`, com limites validados
--   [ ] TAB-05 Data/Hora (data, hora, data e hora) → `TEXT` ISO 8601
+-   [w] TAB-05 Data/Hora (data, hora, data e hora) → `TEXT` ISO 8601:
+        tipos `DATE` («Data»), `TIME` («Hora», `HH:MM[:SS]`) e `DATETIME`
+        («Data/Hora»), com validação e seletor (passo 16)
 -   [ ] TAB-06 Moeda `(!)` DEC-02
 -   [ ] TAB-07 Numeração automática (sequencial, aleatória) → já existe
         a sequencial (`INTEGER PRIMARY KEY AUTOINCREMENT`)
@@ -99,27 +119,27 @@ Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
 
 ### 1.2 Propriedades de campo (painel inferior da Vista Estrutura)
 
--   [w] TAB-20 Painel de propriedades do campo selecionado (passo 12:
+-   [c] TAB-20 Painel de propriedades do campo selecionado (passo 12:
         só mostra as propriedades que já têm efeito; as outras entram
-        quando houver onde as aplicar)
-    -   [ ] `cargo check --locked` sem erros nem avisos
-    -   [ ] `cargo test --locked` (3 testes novos em `meta.rs`)
-    -   [ ] Teste manual: Vista Estrutura de uma tabela existente →
-            selecionar campo → definir legenda, descrição e alinhamento →
-            «Aplicar propriedades» → abrir a Folha de Dados
-    -   [ ] Teste manual: renomear/eliminar o campo e confirmar que a
-            legenda acompanha/desaparece; fechar e reabrir a base de dados
--   [ ] TAB-21 Tamanho / precisão / casas decimais
+        quando houver onde as aplicar); falta commit
+    -   [x] `cargo check --locked` sem erros nem avisos
+    -   [x] Teste manual: legenda, alinhamento e descrição (dica no
+            cabeçalho) na Folha de Dados
+    -   [x] `cargo test --locked`: 32/32 (2 testes novos em `meta.rs`)
+    -   [x] Teste manual: renomear/eliminar o campo, legenda a
+            acompanhar, fechar e reabrir a base de dados
+-   [w] TAB-21 Tamanho / precisão / casas decimais: tamanho máximo do
+        texto feito (passo 13); faltam precisão e casas decimais
 -   [ ] TAB-22 Formato de apresentação (número, moeda, percentagem, data
         curta/longa/hora, Sim/Não, maiúsculas/minúsculas)
 -   [ ] TAB-23 Máscara de entrada (ex.: `000-000-000`, `>L<LL`)
--   [w] TAB-24 Legenda (nome apresentado no cabeçalho)
+-   [c] TAB-24 Legenda (nome apresentado no cabeçalho)
 -   [ ] TAB-25 Valor predefinido (com expressões: `Data()`, `Agora()`)
 -   [ ] TAB-26 Regra de validação e texto de validação (`CHECK` + mensagem)
 -   [ ] TAB-27 Necessário / permitir comprimento zero
 -   [ ] TAB-28 Indexado: não / sim com duplicados / sim sem duplicados
--   [w] TAB-29 Descrição do campo (dica no cabeçalho da folha de dados)
--   [w] TAB-30 Alinhamento do texto (automático, esquerda, centro,
+-   [c] TAB-29 Descrição do campo (dica no cabeçalho da folha de dados)
+-   [c] TAB-30 Alinhamento do texto (automático, esquerda, centro,
         direita)
 -   [ ] TAB-31 Validação (5.7) a ler as propriedades novas
 
@@ -143,8 +163,20 @@ Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
 
 ## Fase 2 — Folha de dados
 
--   [ ] FD-01 Caixas de verificação para Sim/Não
--   [ ] FD-02 Seletor de data (calendário) nos campos Data/Hora
+-   [c] FD-01 Caixas de verificação para Sim/Não (passo 14); falta commit
+    -   [x] `cargo check --locked` e `cargo test --locked`: 54/54
+    -   [x] Testes manuais confirmados pelo utilizador
+    -   Nota: nas **consultas** o campo Sim/Não aparece como texto
+        (`1`, `0`...), porque as colunas das consultas não têm tipo. Ligar
+        o tipo da tabela de origem fica para a fase 3 (`CON-30`)
+-   [c] FD-02 Seletor de data, hora e data/hora (passos 15 e 16,
+        `calendario.rs`); falta commit
+    -   [x] `mod calendario;` em `main.rs`
+    -   [x] `Cargo.toml`: `rusqlite` com a feature `column_decltype`
+            (para as consultas trazerem o tipo das colunas)
+    -   [x] `cargo check --locked` e `cargo test --locked`: 69/69
+    -   [x] Testes manuais confirmados pelo utilizador (Data, Hora,
+            Data/Hora e consultas com Sim/Não)
 -   [ ] FD-03 Lista pendente nos campos de pesquisa
 -   [ ] FD-04 Imagens e anexos na célula
 -   [ ] FD-05 Subfolhas de dados (expandir um registo para ver os
@@ -157,8 +189,13 @@ Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
 -   [ ] FD-10 Mover colunas (arrastar cabeçalhos)
 -   [ ] FD-11 Ordenação por vários campos
 -   [ ] FD-12 Filtro por seleção (já), por formulário e filtro avançado
--   [ ] FD-13 Localizar e substituir (campo atual/todos, parte do campo,
-        maiúsculas)
+-   [c] FD-13 Localizar e substituir (campo atual/todos, parte do campo,
+        maiúsculas) — passo 18, `substituir.rs`; falta commit
+    -   [x] `mod substituir;` em `main.rs`
+    -   [x] `cargo check --locked` e `cargo test --locked`: 81/81
+    -   [x] Testes manuais confirmados pelo utilizador (localizar,
+            substituir, substituir tudo com Ctrl+Z, validação sem
+            alterações parciais, consultas só de leitura)
 -   [ ] FD-14 Linha de totais (soma, média, contagem, mín., máx.) no fim
         da folha, por coluna
 -   [ ] FD-15 Formatação condicional
@@ -223,6 +260,16 @@ no `rusqlite` (`create_scalar_function`).
         guardar em `_accsql_objetos`) `(!)` DEC-03
 -   [ ] CON-33 Dependências: avisar ao renomear/eliminar tabelas e
         campos usados (já avisa na eliminação)
+    -   [c] Eliminar um campo usado por consultas guardadas: o SQLite
+            recusa (já protege); a mensagem passa a dizer quais as
+            consultas, e há mensagens em português para chave primária,
+            UNIQUE, índice, gatilho e restrição (passo 17); falta commit
+    -   [x] `cargo test --locked`: 73 testes
+    -   [x] Testes manuais confirmados: campo usado por consulta, chave
+            primária, campo livre; a proteção prevalece sobre a
+            restrição UNIQUE
+    -   [ ] Decisão (DEC-08): eliminar uma **tabela** usada por consultas
+            deve passar a bloquear, ou continuar só a avisar?
 
 ---
 
@@ -314,6 +361,22 @@ Novo `ObjKind::Report`.
 
 -   [ ] UI-01 Painel de navegação: agrupar por tipo, por data de
         criação/alteração, por tabela, categorias personalizadas
+-   [w] UI-17 Seleção múltipla de objetos no painel de navegação e
+        eliminação em lote (tabelas e/ou consultas)
+    -   [ ] `cargo check --locked` sem erros nem avisos
+    -   [ ] `cargo test --locked` (14 testes novos: 7 em `eliminar_obj`,
+            7 em `navegacao`)
+    -   [ ] Teste manual: Ctrl+clique acrescenta/retira; Shift+clique
+            seleciona o intervalo (também de tabelas para consultas);
+            Ctrl+A seleciona tudo (com o painel em foco)
+    -   [ ] Teste manual: Delete e «Eliminar N objetos» no menu de
+            contexto abrem um só diálogo com a lista e o n.º de registos
+    -   [ ] Teste manual: tabela referida por outra de fora da seleção
+            → bloqueado, com a explicação; pai e filha juntas → passa
+    -   [ ] Teste manual: separadores abertos dos objetos eliminados
+            fecham; F2 e Ctrl+D com vários mostram a mensagem
+    -   [ ] Teste manual: botão direito num objeto fora da seleção
+            passa a ser a seleção
 -   [ ] UI-02 Pesquisa no painel de navegação (já existe `nav_filter`;
         rever)
 -   [ ] UI-03 Mostrar/ocultar objetos de sistema e escondidos
@@ -336,6 +399,9 @@ Novo `ObjKind::Report`.
 -   [ ] UI-14 Mensagens de erro e confirmação uniformes e em português
 -   [ ] UI-15 Acessibilidade: tamanho de letra, contraste, navegação
         completa por teclado
+-   [w] UI-16 Contornos definidos nas caixas de texto, de combinação,
+        de seleção e botões de rádio (`tema.rs`, 2026-12-03); os botões
+        passam a ter contorno fino
 
 ---
 
@@ -418,8 +484,35 @@ Novo `ObjKind::Report`.
     `PropCampo`, manutenção ao renomear/eliminar/duplicar); `db.rs`
     alterado (campo `conn` visível ao crate, tabelas de sistema
     escondidas, nomes reservados). 30/30 testes, a validar à mão.
+-   **2026-12-03:** contornos nas caixas de entrada (`tema.rs`).
+-   **2026-12-03 (passo 18):** localizar e substituir (`substituir.rs`,
+    novo; `area_trabalho.rs`, `icones.rs`, `ribbon.rs`, `estado.rs`,
+    `ficheiro.rs`, `app.rs`). Por compilar e testar.
+-   **2026-12-03 (passo 17):** mensagens ao eliminar campos usados por
+    consultas, chave primária, UNIQUE, índices (`db.rs`,
+    `eliminar_obj.rs`). Por compilar e testar.
+-   **2026-12-03 (passo 16):** tipo «Hora» (`TIME`), seletor de hora e
+    de data/hora, e tipo das colunas nas consultas (caixas Sim/Não).
+    Alterados: `calendario.rs`, `validacao.rs`, `db.rs`, `meta.rs`,
+    `area_trabalho.rs`; `Cargo.toml` (feature `column_decltype`).
+    Por compilar e testar.
+-   **2026-12-03 (passo 15):** seletor de data (`calendario.rs`, novo;
+    `validacao.rs`, `area_trabalho.rs`, `estado.rs`, `ficheiro.rs`).
+    Por compilar e testar.
+-   **2026-12-03 (passo 14):** caixas de verificação nos campos Sim/Não
+    (`validacao.rs`, `area_trabalho.rs`). Por compilar e testar.
+-   **2026-12-03 (UI-17):** seleção múltipla no painel de navegação e
+    eliminação em lote numa só transação. Alterados: `navegacao.rs`,
+    `eliminar_obj.rs`, `estado.rs`, `app.rs`, `ficheiro.rs`, `db.rs`.
+    Por compilar e testar.
+-   **2026-12-03 (passo 13):** tamanho máximo do texto imposto em
+    `validacao.rs` (edição, colagem, CSV), nomes dos tipos em
+    português, `TableData.tamanhos`. Alterados: `validacao.rs`,
+    `meta.rs`, `db.rs`, `area_trabalho.rs`, `csvio.rs`, `estrutura.rs`.
+    Por compilar e testar.
 -   **2026-12-03 (passo 12):** painel «Propriedades do campo» na Vista
     Estrutura (legenda, descrição, alinhamento) e efeito na folha de
     dados; `TableData` ganha `legendas`, `descricoes`, `alinhamentos`.
     Alterados: `meta.rs`, `db.rs`, `area_trabalho.rs`, `estrutura.rs`.
-    Por compilar e testar.
+    Validado à mão. Corrigidos: dica da descrição (deteção do rato) e
+    altura da barra de registos.

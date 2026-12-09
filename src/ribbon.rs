@@ -213,6 +213,9 @@ impl AccessApp {
             if big_btn(ui, Icon::Search, "Localizar", false).clicked() {
                 self.focar_busca = true;
             }
+            if big_btn(ui, Icon::Replace, "Substituir\n(Ctrl+H)", false).clicked() {
+                self.abrir_substituir();
+            }
         });
     }
 

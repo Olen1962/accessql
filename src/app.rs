@@ -65,6 +65,8 @@ impl eframe::App for AccessApp {
             self.indices = None;
             self.relacoes = None;
             self.eliminar_obj = None;
+            self.eliminar_varios = None;
+            self.substituir = None;
         }
         if ctx.input(|i| i.pointer.primary_pressed()) {
             if let Some(pos) = ctx.input(|i| i.pointer.interact_pos()) {
@@ -76,7 +78,11 @@ impl eframe::App for AccessApp {
             && !a_escrever(ctx)
             && ctx.input(|i| i.key_pressed(egui::Key::F2))
         {
-            self.pedir_renomear_nav();
+            if self.nav_num_selecionados() > 1 {
+                self.msg = "Selecione um só objeto para mudar o nome".into();
+            } else {
+                self.pedir_renomear_nav();
+            }
         }
         if self.foco_nav
             && self.renomear_obj.is_none()
@@ -85,10 +91,25 @@ impl eframe::App for AccessApp {
             && !a_escrever(ctx)
             && ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::D))
         {
-            self.pedir_duplicar_nav();
+            if self.nav_num_selecionados() > 1 {
+                self.msg = "Selecione um só objeto para duplicar".into();
+            } else {
+                self.pedir_duplicar_nav();
+            }
+        }
+        if self.foco_nav
+            && !self.backstage
+            && !a_escrever(ctx)
+            && ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::A))
+        {
+            self.nav_selecionar_tudo();
+        }
+        if !self.backstage && ctx.input(|i| i.modifiers.command && i.key_pressed(egui::Key::H)) {
+            self.abrir_substituir();
         }
         if self.foco_nav
             && self.eliminar_obj.is_none()
+            && self.eliminar_varios.is_none()
             && self.renomear_obj.is_none()
             && !a_escrever(ctx)
             && ctx.input(|i| i.key_pressed(egui::Key::Delete))
@@ -144,6 +165,8 @@ impl eframe::App for AccessApp {
             self.dialogo_indices(ctx);
             self.dialogo_relacoes(ctx);
             self.dialogo_eliminar_obj(ctx);
+            self.dialogo_eliminar_varios(ctx);
+            self.dialogo_substituir(ctx);
         }
         // Processar acções pendentes do QBE
         if self.qbe_executar_pendente {

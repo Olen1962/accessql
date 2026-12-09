@@ -19,6 +19,8 @@ pub(crate) const ICON_FG: Color32 = rgb(0x3D3D45);
 pub(crate) const DESTRUCTIVE: Color32 = rgb(0xE0_1B_24);
 pub(crate) const SUCCESS: Color32 = rgb(0x26A269);
 pub(crate) const WARNING: Color32 = rgb(0xE5A50A);
+pub(crate) const INPUT_BORDER: Color32 = rgb(0xC3C3CB); // contorno das caixas de entrada
+pub(crate) const INPUT_BORDER_HOVER: Color32 = rgb(0xA3A3B0);
 pub(crate) const ACCENT_TINT: Color32 = rgb(0xDDEBFB);
 pub(crate) const ACCENT_TINT_HOVER: Color32 = rgb(0xCDE1FA);
 
@@ -105,6 +107,9 @@ pub(crate) fn aplicar_estilo(ctx: &egui::Context) {
     style.spacing.item_spacing = Vec2::new(8.0, 6.0);
     style.spacing.button_padding = Vec2::new(11.0, 4.0);
     style.spacing.interact_size = Vec2::new(30.0, 24.0);
+    style.spacing.icon_width = 16.0; // caixas de seleção e botões de rádio
+    style.spacing.icon_width_inner = 10.0;
+    style.spacing.icon_spacing = 6.0;
     style.spacing.window_margin = Margin::same(14.0);
     style.spacing.menu_margin = Margin::same(6.0);
     style.animation_time = 0.12;
@@ -114,7 +119,8 @@ pub(crate) fn aplicar_estilo(ctx: &egui::Context) {
 
 fn visuais_adwaita() -> egui::Visuals {
     let mut v = egui::Visuals::light();
-    let r_w = Rounding::same(7.0);
+    // 5 px: cantos arredondados nos botões sem transformar as caixas de seleção em círculos
+    let r_w = Rounding::same(5.0);
 
     v.window_fill = WINDOW_BG;
     v.panel_fill = WINDOW_BG;
@@ -150,30 +156,31 @@ fn visuais_adwaita() -> egui::Visuals {
     v.widgets.noninteractive.fg_stroke = Stroke::new(1.0_f32, TEXT);
     v.widgets.noninteractive.rounding = r_w;
 
-    // Botões planos cinzentos, sem contorno (como no Libadwaita)
-    v.widgets.inactive.bg_fill = rgb(0xEBEBED);
+    // Botões cinzentos (`weak_bg_fill`); as caixas de seleção, de rádio e de combinação
+    // usam `bg_fill` e `bg_stroke`, por isso têm fundo branco e contorno definido.
+    v.widgets.inactive.bg_fill = VIEW_BG;
     v.widgets.inactive.weak_bg_fill = rgb(0xEBEBED);
-    v.widgets.inactive.bg_stroke = Stroke::NONE;
+    v.widgets.inactive.bg_stroke = Stroke::new(1.0_f32, INPUT_BORDER);
     v.widgets.inactive.fg_stroke = Stroke::new(1.0_f32, TEXT);
     v.widgets.inactive.rounding = r_w;
 
-    v.widgets.hovered.bg_fill = rgb(0xE1E1E5);
+    v.widgets.hovered.bg_fill = rgb(0xF3F7FE);
     v.widgets.hovered.weak_bg_fill = rgb(0xE1E1E5);
-    v.widgets.hovered.bg_stroke = Stroke::NONE;
+    v.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, INPUT_BORDER_HOVER);
     v.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, TEXT);
     v.widgets.hovered.rounding = r_w;
     v.widgets.hovered.expansion = 0.0;
 
-    v.widgets.active.bg_fill = rgb(0xD5D5DC);
+    v.widgets.active.bg_fill = ACCENT_TINT;
     v.widgets.active.weak_bg_fill = rgb(0xD5D5DC);
     v.widgets.active.bg_stroke = Stroke::new(1.0_f32, ACCENT);
     v.widgets.active.fg_stroke = Stroke::new(1.0_f32, TEXT);
     v.widgets.active.rounding = r_w;
     v.widgets.active.expansion = 0.0;
 
-    v.widgets.open.bg_fill = rgb(0xE1E1E5);
+    v.widgets.open.bg_fill = VIEW_BG;
     v.widgets.open.weak_bg_fill = rgb(0xE1E1E5);
-    v.widgets.open.bg_stroke = Stroke::NONE;
+    v.widgets.open.bg_stroke = Stroke::new(1.0_f32, INPUT_BORDER_HOVER);
     v.widgets.open.fg_stroke = Stroke::new(1.0_f32, TEXT);
     v.widgets.open.rounding = r_w;
 
