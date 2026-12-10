@@ -35,6 +35,8 @@ impl AccessApp {
         self.eliminar_varios = None;
         self.calendario = None;
         self.substituir = None;
+        self.totais_linha.clear();
+        self.totais_menu = None;
         self.renomear_obj = None;
         self.importar = None;
         self.exportar_csv = None;
@@ -190,6 +192,8 @@ impl AccessApp {
         self.eliminar_varios = None;
         self.calendario = None;
         self.substituir = None;
+        self.totais_linha.clear();
+        self.totais_menu = None;
         self.renomear_obj = None;
         self.importar = None;
         self.exportar_csv = None;

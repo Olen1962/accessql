@@ -155,6 +155,10 @@ pub(crate) struct AccessApp {
     pub(crate) calendario: Option<crate::calendario::Calendario>,
     /// Janela «Localizar e Substituir».
     pub(crate) substituir: Option<crate::substituir::EstSubstituir>,
+    /// Linha de totais por objeto (nome → função de cada coluna); a presença do
+    /// nome significa que a linha está visível.
+    pub(crate) totais_linha: std::collections::HashMap<String, Vec<crate::totais_linha::Funcao>>,
+    pub(crate) totais_menu: Option<crate::totais_linha::MenuTotais>,
 }
 
 impl AccessApp {
@@ -215,6 +219,8 @@ impl AccessApp {
             eliminar_varios: None,
             calendario: None,
             substituir: None,
+            totais_linha: Default::default(),
+            totais_menu: None,
         };
         app.refresh_nav();
         app

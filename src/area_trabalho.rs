@@ -324,7 +324,12 @@ impl AccessApp {
         self.sel.0 = self.sel.0.min(nlin.saturating_sub(1));
         self.sel.1 = self.sel.1.min(ncols.saturating_sub(1));
         let editable = data.editable && ncols > 0;
-        let h = (ui.available_height() - 27.0).max(60.0);
+        let rodape = if self.totais_linha.contains_key(&tabela) {
+            crate::totais_linha::ALTURA
+        } else {
+            0.0
+        };
+        let h = (ui.available_height() - 27.0 - rodape).max(60.0);
 
         let mut scroll_to_sel = std::mem::take(&mut self.scroll_sel);
         let digitando = a_escrever(ui.ctx());
@@ -524,6 +529,8 @@ impl AccessApp {
         let mut header_hit: Option<(usize, bool, Pos2)> = None;
         let mut resize_result: Option<(usize, f32)> = None;
         let col_widths: Vec<f32> = data.cols.iter().map(|c| c.1).collect();
+        // x (no ecrã) onde começa a grelha, já deslocado pelo scroll; serve à linha de totais
+        let mut grade_x = ui.available_rect_before_wrap().left();
         {
             let cols = &data.cols;
             let rows = &data.rows;
@@ -548,6 +555,7 @@ impl AccessApp {
                     );
                     let p = ui.painter().clone();
                     let o = rect.min;
+                    grade_x = o.x;
                     let ty = o.y + vp.min.y;
                     let line = Stroke::new(1.0_f32, if mostrar_linhas { GRID } else { Color32::TRANSPARENT });
                     let gb = o.y + grid_h;
@@ -1086,6 +1094,37 @@ impl AccessApp {
                     }
                 }
             }
+        }
+        // linha de totais, por baixo da folha
+        if let Some(funcs) = self.totais_linha.get(&tabela).cloned() {
+            if let Some((c, cel)) = crate::totais_linha::desenhar(ui, &data, &funcs, grade_x, sw) {
+                let tipo = data.tipos.get(c).map(String::as_str).unwrap_or("");
+                let numerica = crate::totais_linha::coluna_numerica(tipo, &data.rows, c);
+                self.totais_menu = Some(crate::totais_linha::MenuTotais::novo(
+                    tabela.clone(),
+                    c,
+                    cel.left_top(),
+                    numerica,
+                ));
+            }
+            if let Some(mut m) = self.totais_menu.take() {
+                if m.tabela == tabela {
+                    let atual = funcs.get(m.col).copied().unwrap_or_default();
+                    match crate::totais_linha::mostrar_menu(ui.ctx(), &mut m, atual) {
+                        None => self.totais_menu = Some(m),
+                        Some(crate::totais_linha::MenuAcao::Fechar) => {}
+                        Some(crate::totais_linha::MenuAcao::Escolher(f)) => {
+                            let v = self.totais_linha.entry(tabela.clone()).or_default();
+                            if v.len() <= m.col {
+                                v.resize(m.col + 1, crate::totais_linha::Funcao::Nenhuma);
+                            }
+                            v[m.col] = f;
+                        }
+                    }
+                }
+            }
+        } else {
+            self.totais_menu = None;
         }
         let total = data.rows.len();
         if let Some((hi, delta)) = resize_result {

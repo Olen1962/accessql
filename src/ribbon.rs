@@ -208,6 +208,9 @@ impl AccessApp {
             if big_btn(ui, Icon::Sigma, "Totais", false).clicked() {
                 self.totais_aberto = true;
             }
+            if big_btn(ui, Icon::Sigma, "Linha de\nTotais", false).clicked() {
+                self.alternar_linha_totais();
+            }
         });
         group(ui, "Localizar", |ui| {
             if big_btn(ui, Icon::Search, "Localizar", false).clicked() {

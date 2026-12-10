@@ -27,6 +27,7 @@ mod status;
 mod substituir;
 mod tema;
 mod totais;
+mod totais_linha;
 mod validacao;
 mod widgets;
 
