@@ -243,6 +243,7 @@ impl AccessApp {
             Some((ObjKind::Sql, _, _, false)) => {
                 self.msg = "Guarde a consulta para a poder ver como folha de dados".into()
             }
+            Some((ObjKind::Form, n, _, _)) => self.open_doc(ObjKind::Table, n),
             None => self.msg = "Não há nenhum separador aberto".into(),
         }
     }

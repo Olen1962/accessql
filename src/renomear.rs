@@ -68,7 +68,7 @@ impl AccessApp {
             Ok(()) => {
                 for d in self.docs.iter_mut() {
                     let do_objeto = match d.kind {
-                        ObjKind::Table | ObjKind::Query => true,
+                        ObjKind::Table | ObjKind::Query | ObjKind::Form => true,
                         ObjKind::Design => d.estr.as_ref().map_or(false, |e| !e.nova),
                         ObjKind::Sql => d.vista.as_deref() == Some(de),
                         ObjKind::QueryDesign => d.qbe.is_some(),

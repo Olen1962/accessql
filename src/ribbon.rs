@@ -248,6 +248,20 @@ impl AccessApp {
                 self.abrir_qbe(None);
             }
         });
+        group(ui, "Formulários", |ui| {
+            if big_btn(ui, Icon::Table, "Formulário", false).clicked() {
+                if let Some(doc) = self.docs.get(self.active) {
+                    let nome = doc.name.clone();
+                    if matches!(doc.kind, ObjKind::Table | ObjKind::Query | ObjKind::Form) {
+                        self.abrir_formulario(nome);
+                    } else {
+                        self.msg = "Abra uma tabela ou consulta para criar um formulário".into();
+                    }
+                } else {
+                    self.msg = "Abra uma tabela ou consulta para criar um formulário".into();
+                }
+            }
+        });
     }
 
     pub(crate) fn ribbon_externos(&mut self, ui: &mut Ui) {

@@ -13,6 +13,7 @@ pub(crate) enum ObjKind {
     Sql,
     Design,
     QueryDesign,
+    Form,
 }
 impl ObjKind {
     pub(crate) fn icon(self) -> Icon {
@@ -22,6 +23,7 @@ impl ObjKind {
             ObjKind::Sql => Icon::Sql,
             ObjKind::Design => Icon::Design,
             ObjKind::QueryDesign => Icon::QueryDesign,
+            ObjKind::Form => Icon::Table,
         }
     }
 }
@@ -108,7 +110,7 @@ pub(crate) struct AccessApp {
     pub(crate) recentes: Vec<PathBuf>,
     pub(crate) new_db_dir: String,
     pub(crate) nav: Vec<NavGroup>,
-    pub(crate) nav_open: [bool; 2],
+    pub(crate) nav_open: [bool; 3],
     pub(crate) nav_sel: Option<(usize, usize)>,
     /// Todos os objetos selecionados no painel (vazio = só `nav_sel`).
     pub(crate) nav_multi: Vec<(usize, usize)>,
@@ -175,7 +177,7 @@ impl AccessApp {
             backstage: true,
             bs_page,
             nav_filter: String::new(),
-            nav_open: [true; 2],
+            nav_open: [true; 3],
             nav_sel: None,
             nav_multi: Vec::new(),
             docs: Vec::new(),
@@ -277,6 +279,11 @@ impl AccessApp {
                 kind: ObjKind::Query,
                 items: consultas,
             },
+            NavGroup {
+                name: "Formulários",
+                kind: ObjKind::Form,
+                items: Vec::new(),
+            },
         ];
         self.nav_sel = None;
         self.nav_multi.clear();
@@ -286,7 +293,7 @@ impl AccessApp {
         self.docs.iter().position(|d| {
             d.name == nome
                 && match d.kind {
-                    ObjKind::Table | ObjKind::Query => true,
+                    ObjKind::Table | ObjKind::Query | ObjKind::Form => true,
                     ObjKind::Design => d.estr.as_ref().map_or(false, |e| !e.nova),
                     ObjKind::Sql => d.vista.as_deref() == Some(nome),
                     ObjKind::QueryDesign => d.qbe.is_some(),

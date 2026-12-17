@@ -132,6 +132,7 @@ impl AccessApp {
                                 self.docs[i].qbe = Some(q);
                             }
                         }
+                        ObjKind::Form => self.formulario_view(ui, i),
                     }
                     let rr = ui.max_rect();
                     if let Some(doc) = self.docs.get_mut(i) {
@@ -294,6 +295,7 @@ impl AccessApp {
                             self.docs[self.active].qbe = Some(q);
                         }
                     }
+                    ObjKind::Form => self.formulario_view(ui, self.active),
                 }
             });
     }

@@ -11,6 +11,7 @@ impl AccessApp {
                 Some(ObjKind::Sql) => "Vista SQL",
                 Some(ObjKind::Design) => "Vista Estrutura",
                 Some(ObjKind::QueryDesign) => "Vista Consulta",
+                Some(ObjKind::Form) => "Vista Formulário",
                 None => "Pronto",
             }
         };

@@ -13,6 +13,7 @@ mod estado;
 mod estrutura;
 mod ficheiro;
 mod filtros;
+mod formulario;
 mod icones;
 mod indices;
 mod meta;
