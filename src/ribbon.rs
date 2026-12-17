@@ -304,11 +304,27 @@ impl AccessApp {
     }
 
     pub(crate) fn ribbon_qbe(&mut self, ui: &mut Ui) {
-        let modo_resultado = self
+        let (modo_resultado, tipo) = self
             .docs
             .get(self.active)
             .and_then(|d| d.qbe.as_ref())
-            .map_or(false, |q| q.modo_resultado);
+            .map(|q| (q.modo_resultado, q.query_type))
+            .unwrap_or((false, crate::qbe::QueryType::Select));
+        group(ui, "Tipo de consulta", |ui| {
+            ui.vertical(|ui| {
+                let mut t = tipo;
+                if ui.selectable_value(&mut t, crate::qbe::QueryType::Select, "Seleção").changed()
+                    || ui.selectable_value(&mut t, crate::qbe::QueryType::Update, "Atualização").changed()
+                {
+                    if let Some(doc) = self.docs.get_mut(self.active) {
+                        if let Some(q) = doc.qbe.as_mut() {
+                            q.query_type = t;
+                            q.alterado = true;
+                        }
+                    }
+                }
+            });
+        });
         group(ui, "Execução", |ui| {
             if modo_resultado {
                 if big_btn(ui, Icon::Design, "Desenho", false).clicked() {

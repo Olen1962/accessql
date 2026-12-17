@@ -52,6 +52,7 @@ pub(crate) struct GridRow {
     pub or: Vec<String>,
     pub or_text: String,
     pub group_by: GroupBy,
+    pub update_to: String,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub(crate) enum SortOrder {
@@ -74,6 +75,13 @@ pub(crate) enum GroupBy {
     First,
     Last,
     Where,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub(crate) enum QueryType {
+    #[default]
+    Select,
+    Update,
 }
 
 // Pública para sql_parser.rs
@@ -102,6 +110,7 @@ pub(crate) struct QueryDesign {
     pub erro_popup: Option<String>,
     /// Verdadeiro após qualquer alteração ao desenho ainda não guardada.
     pub alterado: bool,
+    pub query_type: QueryType,
 }
 
 #[derive(Clone, Debug)]
@@ -352,11 +361,11 @@ impl AccessApp {
             .collapsible(false)
             .resizable(true)
             .movable(true)
-            .default_width(300.0)
+            .default_size([320.0, 360.0])
             .show(ctx, |ui| {
                 ui.label("Faça duplo clique para adicionar:");
                 egui::ScrollArea::vertical()
-                    .max_height(300.0)
+                    .auto_shrink([false, false])
                     .show(ui, |ui| {
                         for t in &todos {
                             if ui.selectable_label(false, t).double_clicked() {
@@ -509,6 +518,7 @@ impl AccessApp {
             or: Vec::new(),
             or_text: String::new(),
             group_by: GroupBy::None,
+            update_to: String::new(),
         });
         if let Some(t) = qbe.tables.get_mut(table_idx) {
             if let Some(f) = t.fields.iter_mut().find(|f| f.name == field_name) {
@@ -635,6 +645,16 @@ impl AccessApp {
             painter.text(header.center(), Align2::CENTER_CENTER, qbe.tables[ti].name.clone(), FontId::proportional(12.0), TEXT);
             let close_r = Rect::from_min_size(Pos2::new(rect.max.x - 20.0, rect.min.y + 2.0), Vec2::splat(18.0));
             if ui.put(close_r, egui::Button::new("✕")).clicked() { table_to_remove = Some(ti); }
+            let pega = Rect::from_min_size(Pos2::new(rect.max.x - 14.0, rect.max.y - 14.0), Vec2::splat(14.0));
+            let resp_pega = ui.interact(pega, Id::new(("qbe_resize", ti)), Sense::drag());
+            if resp_pega.dragged() {
+                let r = &mut qbe.tables[ti].rect;
+                r.max.x = (r.max.x + resp_pega.drag_delta().x).max(r.min.x + 140.0);
+                r.max.y = (r.max.y + resp_pega.drag_delta().y).max(r.min.y + 60.0);
+                qbe.alterado = true;
+            }
+            painter.line_segment([Pos2::new(rect.max.x - 10.0, rect.max.y - 3.0), Pos2::new(rect.max.x - 3.0, rect.max.y - 10.0)], Stroke::new(1.0_f32, MUTED_LIGHT));
+            painter.line_segment([Pos2::new(rect.max.x - 6.0, rect.max.y - 3.0), Pos2::new(rect.max.x - 3.0, rect.max.y - 6.0)], Stroke::new(1.0_f32, MUTED_LIGHT));
             let alias = qbe.tables[ti].alias.clone();
             let mut y = header.max.y + 4.0;
             for fi in 0..qbe.tables[ti].fields.len() {
@@ -739,34 +759,42 @@ impl AccessApp {
                         }
                     }
                     ui.end_row();
-                    ui.label(egui::RichText::new("Ordenar").strong().size(14.0));
-                    for ri in 0..qbe.grid.len() {
-                        egui::ComboBox::from_id_salt(("qbe_sort", ri))
-                            .selected_text(match qbe.grid[ri].sort { SortOrder::Asc => "Asc", SortOrder::Desc => "Desc", _ => "-" })
-                            .show_ui(ui, |ui| {
-                                if ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::None, "-").clicked() { qbe.alterado = true; }
-                                if ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Asc, "Asc").clicked() { qbe.alterado = true; }
-                                if ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Desc, "Desc").clicked() { qbe.alterado = true; }
-                            });
+                    if qbe.query_type == QueryType::Select {
+                        ui.label(egui::RichText::new("Ordenar").strong().size(14.0));
+                        for ri in 0..qbe.grid.len() {
+                            egui::ComboBox::from_id_salt(("qbe_sort", ri))
+                                .selected_text(match qbe.grid[ri].sort { SortOrder::Asc => "Asc", SortOrder::Desc => "Desc", _ => "-" })
+                                .show_ui(ui, |ui| {
+                                    if ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::None, "-").clicked() { qbe.alterado = true; }
+                                    if ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Asc, "Asc").clicked() { qbe.alterado = true; }
+                                    if ui.selectable_value(&mut qbe.grid[ri].sort, SortOrder::Desc, "Desc").clicked() { qbe.alterado = true; }
+                                });
+                        }
+                        ui.end_row();
+                        ui.label(egui::RichText::new("Mostrar").strong().size(14.0));
+                        for ri in 0..qbe.grid.len() {
+                            if ui.checkbox(&mut qbe.grid[ri].show, "").changed() { qbe.alterado = true; }
+                        }
+                        ui.end_row();
+                        ui.label(egui::RichText::new("Agrupar").strong().size(14.0));
+                        for ri in 0..qbe.grid.len() {
+                            egui::ComboBox::from_id_salt(("qbe_group", ri))
+                                .selected_text(match qbe.grid[ri].group_by { GroupBy::GroupBy => "Agrupar", GroupBy::Sum => "Soma", GroupBy::Avg => "Média", GroupBy::Min => "Mín", GroupBy::Max => "Máx", GroupBy::Count => "Contar", GroupBy::First => "Primeiro", GroupBy::Last => "Último", GroupBy::Where => "Onde", _ => "-" })
+                                .show_ui(ui, |ui| {
+                                    for (v, l) in [(GroupBy::GroupBy, "Agrupar"), (GroupBy::Sum, "Soma"), (GroupBy::Avg, "Média"), (GroupBy::Min, "Mín"), (GroupBy::Max, "Máx"), (GroupBy::Count, "Contar"), (GroupBy::Where, "Onde")] {
+                                        if ui.selectable_value(&mut qbe.grid[ri].group_by, v, l).clicked() { qbe.alterado = true; }
+                                    }
+                                    if ui.selectable_value(&mut qbe.grid[ri].group_by, GroupBy::None, "-").clicked() { qbe.alterado = true; }
+                                });
+                        }
+                        ui.end_row();
+                    } else {
+                        ui.label(egui::RichText::new("Atualizar para").strong().size(14.0));
+                        for ri in 0..qbe.grid.len() {
+                            if ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].update_to).desired_width(140.0)).on_hover_text("Ex.: 10, \"Lisboa\", ROUND(\"preco\" * 1.10, 2)").changed() { qbe.alterado = true; }
+                        }
+                        ui.end_row();
                     }
-                    ui.end_row();
-                    ui.label(egui::RichText::new("Mostrar").strong().size(14.0));
-                    for ri in 0..qbe.grid.len() {
-                        if ui.checkbox(&mut qbe.grid[ri].show, "").changed() { qbe.alterado = true; }
-                    }
-                    ui.end_row();
-                    ui.label(egui::RichText::new("Agrupar").strong().size(14.0));
-                    for ri in 0..qbe.grid.len() {
-                        egui::ComboBox::from_id_salt(("qbe_group", ri))
-                            .selected_text(match qbe.grid[ri].group_by { GroupBy::GroupBy => "Agrupar", GroupBy::Sum => "Soma", GroupBy::Avg => "Média", GroupBy::Min => "Mín", GroupBy::Max => "Máx", GroupBy::Count => "Contar", GroupBy::First => "Primeiro", GroupBy::Last => "Último", GroupBy::Where => "Onde", _ => "-" })
-                            .show_ui(ui, |ui| {
-                                for (v, l) in [(GroupBy::GroupBy, "Agrupar"), (GroupBy::Sum, "Soma"), (GroupBy::Avg, "Média"), (GroupBy::Min, "Mín"), (GroupBy::Max, "Máx"), (GroupBy::Count, "Contar"), (GroupBy::Where, "Onde")] {
-                                    if ui.selectable_value(&mut qbe.grid[ri].group_by, v, l).clicked() { qbe.alterado = true; }
-                                }
-                                if ui.selectable_value(&mut qbe.grid[ri].group_by, GroupBy::None, "-").clicked() { qbe.alterado = true; }
-                            });
-                    }
-                    ui.end_row();
                     ui.label(egui::RichText::new("Critério").strong().size(14.0));
                     for ri in 0..qbe.grid.len() {
                         if ui.add(egui::TextEdit::singleline(&mut qbe.grid[ri].criteria).desired_width(120.0)).on_hover_text("Ex: >10, \"Lisboa\", Entre 1 E 10, É Nulo, Como \"A%\", Não \"Lisboa\"").changed() { qbe.alterado = true; }
@@ -802,12 +830,63 @@ impl AccessApp {
 
 // ────────────────── GERAÇÃO DE SQL ──────────────────
 
+fn build_update_from_qbe(qbe: &QueryDesign, _field_ref: &impl Fn(&GridRow) -> String) -> Result<String, String> {
+    let mut sets = Vec::new();
+    let mut where_groups: Vec<Vec<String>> = Vec::new();
+    let mut alvo: Option<String> = None;
+    let col = |row: &GridRow| -> String { format!("\"{}\"", row.field) };
+    for row in &qbe.grid {
+        let campo = col(row);
+        if !row.update_to.trim().is_empty() {
+            if alvo.is_none() {
+                alvo = Some(row.table.clone());
+            }
+            sets.push(format!("{} = {}", campo, sql_valor_update(&row.update_to)));
+        }
+        let mut alternativas = Vec::new();
+        let principal = parse_criteria(&row.criteria, &campo);
+        if !principal.is_empty() {
+            alternativas.push(principal);
+        }
+        let textos: Vec<&str> = if row.or.is_empty() {
+            row.or_text.split(';').collect()
+        } else {
+            row.or.iter().map(String::as_str).collect()
+        };
+        for txt in textos {
+            let crit = parse_criteria(txt, &campo);
+            if !crit.is_empty() && !alternativas.contains(&crit) {
+                alternativas.push(crit);
+            }
+        }
+        if !alternativas.is_empty() {
+            where_groups.push(alternativas);
+        }
+    }
+    if sets.is_empty() {
+        return Err("Indique pelo menos um valor em «Atualizar para»".into());
+    }
+    let tabela = alvo
+        .filter(|t| !t.is_empty())
+        .and_then(|alias| qbe.tables.iter().find(|t| t.alias == alias).cloned())
+        .or_else(|| qbe.tables.first().cloned())
+        .ok_or_else(|| "Nenhuma tabela para atualizar".to_string())?;
+    let mut sql = format!("UPDATE \"{}\" SET {}", tabela.name, sets.join(", "));
+    if !where_groups.is_empty() {
+        let clauses: Vec<String> = where_groups
+            .iter()
+            .map(|g| if g.len() == 1 { g[0].clone() } else { format!("({})", g.join(" OR ")) })
+            .collect();
+        sql.push_str(" WHERE ");
+        sql.push_str(&clauses.join(" AND "));
+    }
+    sql.push(';');
+    Ok(sql)
+}
+
 fn build_sql_from_qbe(qbe: &QueryDesign) -> Result<String, String> {
     if qbe.tables.is_empty() {
         return Err("Nenhuma tabela adicionada".into());
-    }
-    if qbe.grid.iter().filter(|r| r.show).count() == 0 {
-        return Err("Nenhum campo marcado «Mostrar»".into());
     }
     let field_ref = |row: &GridRow| -> String {
         if row.table.is_empty() {
@@ -816,6 +895,12 @@ fn build_sql_from_qbe(qbe: &QueryDesign) -> Result<String, String> {
             format!("\"{}\".\"{}\"", row.table, row.field)
         }
     };
+    if qbe.query_type == QueryType::Update {
+        return build_update_from_qbe(qbe, &field_ref);
+    }
+    if qbe.grid.iter().filter(|r| r.show).count() == 0 {
+        return Err("Nenhum campo marcado «Mostrar»".into());
+    }
     let mut select = Vec::new();
     let mut from_table = None;
     let mut joins_sql = Vec::new();
@@ -1013,6 +1098,21 @@ fn sql_literal(valor: &str) -> String {
     format!("'{}'", interior.replace('\'', "''"))
 }
 
+fn sql_valor_update(valor: &str) -> String {
+    let v = valor.trim();
+    if v.parse::<f64>().is_ok() {
+        return v.to_string();
+    }
+    let quoted = v.len() >= 2
+        && ((v.starts_with('"') && v.ends_with('"'))
+            || (v.starts_with('\'') && v.ends_with('\'')));
+    if quoted {
+        let interior = &v[1..v.len() - 1];
+        return format!("'{}'", interior.replace('\'', "''"));
+    }
+    v.to_string()
+}
+
 fn parse_criteria(txt: &str, field: &str) -> String {
     let t = txt.trim();
     if t.is_empty() {
@@ -1071,7 +1171,7 @@ mod testes {
     fn linha(campo: &str, criterio: &str, ou: &str) -> GridRow {
         GridRow {
             field: campo.into(),
-            table: "t1".into(),
+            table: "t0".into(),
             alias: String::new(),
             sort: SortOrder::None,
             show: true,
@@ -1079,6 +1179,7 @@ mod testes {
             or: Vec::new(),
             or_text: ou.into(),
             group_by: GroupBy::None,
+            update_to: String::new(),
         }
     }
 
@@ -1086,12 +1187,12 @@ mod testes {
         QueryDesign {
             tables: vec![QbeTable {
                 name: "pessoas".into(),
-                alias: "t1".into(),
+                alias: "t0".into(),
                 rect: Rect::from_min_size(Pos2::ZERO, Vec2::splat(10.0)),
                 fields: vec![QbeField {
                     name: "idade".into(),
                     tipo: "INTEGER".into(),
-                    table_alias: "t1".into(),
+                    table_alias: "t0".into(),
                     grid_row: None,
                 }],
                 expanded: true,
@@ -1109,7 +1210,7 @@ mod testes {
         ]);
         let sql = build_sql_from_qbe(&q).unwrap();
         assert!(sql.contains(
-            "WHERE (\"t1\".\"idade\" > 10 OR \"t1\".\"idade\" <= 2) AND NOT (\"t1\".\"idade\" = 5)"
+            "WHERE (\"t0\".\"idade\" > 10 OR \"t0\".\"idade\" <= 2) AND NOT (\"t0\".\"idade\" = 5)"
         ));
     }
 
@@ -1120,12 +1221,12 @@ mod testes {
         let b = a.clone();
         let sql = build_sql_from_qbe(&desenho(vec![a, b])).unwrap();
         assert_eq!(sql.matches("GROUP BY").count(), 1);
-        assert_eq!(sql.matches("\"t1\".\"idade\"").count(), 4);
+        assert_eq!(sql.matches("\"t0\".\"idade\"").count(), 4);
     }
 
     #[test]
     fn operadores_em_portugues() {
-        let c = "\"t1\".\"idade\"";
+        let c = "\"t0\".\"idade\"";
         assert_eq!(parse_criteria("É Nulo", c), format!("{} IS NULL", c));
         assert_eq!(
             parse_criteria("Entre 1 E 10", c),
@@ -1134,5 +1235,129 @@ mod testes {
         assert_eq!(parse_criteria("Em(1, 2)", c), format!("{} IN (1, 2)", c));
         assert_eq!(parse_criteria("Como \"A%'\"", c), format!("{} LIKE 'A%'''", c));
         assert_eq!(parse_criteria("Não 5", c), format!("NOT ({} = 5)", c));
+    }
+
+    fn app_com_qbe(linhas: Vec<GridRow>) -> AccessApp {
+        let db = crate::testes_comuns::bd_teste();
+        let mut app = crate::testes_comuns::app_teste();
+        let mut q = QueryDesign::default();
+        AccessApp::qbe_adicionar_tabela(&mut q, &db, "pessoas");
+        q.grid = linhas;
+        app.db = Some(db);
+        app.novo_doc_qbe(q, "Consulta1".into(), None);
+        app
+    }
+
+    #[test]
+    fn fluxo_qbe_executa_e_guarda_como_vista() {
+        let mut app = app_com_qbe(vec![linha("nome", "", "")]);
+        app.qbe_gerar_sql(false);
+        assert!(app.docs[0].qbe.as_ref().unwrap().modo_resultado);
+        assert_eq!(app.docs[0].data.rows.len(), 3);
+        assert!(app.msg.contains("Executado"));
+
+        app.qbe_guardar_como_view();
+        assert_eq!(app.pedir_nome.as_deref(), Some("Consulta1"));
+        assert!(app.gravar_vista("PessoasTodas", false));
+        assert!(app
+            .db
+            .as_ref()
+            .unwrap()
+            .list_views()
+            .unwrap()
+            .iter()
+            .any(|v| v == "PessoasTodas"));
+        assert!(!app.docs[0].por_guardar());
+        assert!(!app.docs[0].qbe.as_ref().unwrap().alterado);
+    }
+
+    #[test]
+    fn fluxo_qbe_alterna_vistas_sem_perder_desenho() {
+        let mut app = app_com_qbe(vec![linha("nome", "Não \"Lisboa\"", "")]);
+        app.qbe_gerar_sql(true);
+        app.gravar_vista("PessoasFora", false);
+        let criterio = app.docs[0].qbe.as_ref().unwrap().grid[0].criteria.clone();
+
+        app.qbe_mostrar_folha("PessoasFora");
+        assert_eq!(app.docs[0].kind, ObjKind::Query);
+        assert_eq!(app.docs[0].data.rows.len(), 3);
+
+        app.abrir_vista_sql("PessoasFora");
+        assert_eq!(app.docs[0].kind, ObjKind::Sql);
+        assert!(!app.docs[0].sql.is_empty());
+
+        app.abrir_qbe(Some("PessoasFora".into()));
+        assert_eq!(app.docs.len(), 1);
+        assert_eq!(app.docs[0].kind, ObjKind::QueryDesign);
+        let q = app.docs[0].qbe.as_ref().unwrap();
+        assert_eq!(q.tables.len(), 1);
+        assert_eq!(q.grid[0].criteria, criterio);
+
+        app.docs[0].qbe.as_mut().unwrap().alterado = true;
+        app.qbe_mostrar_folha("PessoasFora");
+        assert_eq!(app.docs[0].kind, ObjKind::QueryDesign);
+        assert!(app.msg.contains("por guardar"));
+        app.abrir_vista_sql("PessoasFora");
+        assert_eq!(app.docs[0].kind, ObjKind::QueryDesign);
+        assert!(app.msg.contains("por guardar"));
+    }
+
+    #[test]
+    fn fluxo_qbe_operadores_geram_sql_executavel() {
+        let mut app = app_com_qbe(vec![
+            linha("nome", "Como \"A%\"", ""),
+            linha("idade", "Entre 1 E 10", ""),
+            linha("id", "Em(1, 2)", ""),
+            linha("cidade", "É Nulo", ""),
+        ]);
+        app.qbe_gerar_sql(true);
+        let sql = app.docs[0].sql.clone();
+        assert!(sql.contains("LIKE 'A%'"), "{}", sql);
+        assert!(sql.contains("BETWEEN 1 AND 10"), "{}", sql);
+        assert!(sql.contains("IN (1, 2)"), "{}", sql);
+        assert!(sql.contains("IS NULL"), "{}", sql);
+        let res = app.db.as_ref().unwrap().executar(&sql);
+        assert!(res.is_ok(), "{:?}", res.err());
+    }
+
+    #[test]
+    fn gera_update_de_precos() {
+        let mut q = desenho(vec![GridRow {
+            field: "preco".into(),
+            table: "t0".into(),
+            alias: String::new(),
+            sort: SortOrder::None,
+            show: true,
+            criteria: String::new(),
+            or: Vec::new(),
+            or_text: String::new(),
+            group_by: GroupBy::None,
+            update_to: "ROUND(\"preco\" * 1.10, 2)".into(),
+        }]);
+        q.query_type = QueryType::Update;
+        let sql = build_sql_from_qbe(&q).unwrap();
+        assert_eq!(sql, "UPDATE \"pessoas\" SET \"preco\" = ROUND(\"preco\" * 1.10, 2);");
+    }
+
+    #[test]
+    fn fluxo_qbe_juncoes_automaticas_e_tipo() {
+        let db = crate::testes_comuns::bd_teste();
+        db.adicionar_relacao("encomendas", "pessoa_id", "pessoas", "id", "NO ACTION", "NO ACTION")
+            .unwrap();
+        let mut q = QueryDesign::default();
+        AccessApp::qbe_adicionar_tabela(&mut q, &db, "pessoas");
+        AccessApp::qbe_adicionar_tabela(&mut q, &db, "encomendas");
+        assert_eq!(q.joins.len(), 1);
+        assert_eq!(q.joins[0].join_type, JoinType::Inner);
+        q.grid.push(linha("nome", "", ""));
+
+        let mut app = crate::testes_comuns::app_teste();
+        app.db = Some(db);
+        app.novo_doc_qbe(q, "Juncoes".into(), None);
+        app.docs[0].qbe.as_mut().unwrap().joins[0].join_type = JoinType::Left;
+        app.qbe_gerar_sql(true);
+        let q = app.docs[0].qbe.as_ref().unwrap();
+        assert!(q.sql_error.is_empty(), "err={} sql={}", q.sql_error, q.sql_text);
+        assert!(app.docs[0].sql.contains("LEFT JOIN"), "{}", app.docs[0].sql);
     }
 }

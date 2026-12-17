@@ -293,14 +293,19 @@ no `rusqlite` (`create_scalar_function`).
 
 ## Fase 4 — Relações e integridade
 
--   [ ] REL-01 Janela de relações **gráfica** (tabelas como caixas,
-        linhas entre campos)
--   [ ] REL-02 Criar relação arrastando campo para campo (recria a
-        tabela do lado «filho»)
--   [ ] REL-03 Editar relação: integridade referencial, atualização e
-        eliminação em cascata (`ON UPDATE`/`ON DELETE`)
--   [ ] REL-04 Relação um-para-muitos / um-para-um / muitos-para-muitos
-        (tabela de junção) com indicação visual (1 e ∞)
+-   [c] REL-01 Janela de relações **gráfica**: tabelas como caixas
+        arrastáveis, campos com marca de chave e linhas entre campos
+    -   [x] `cargo check --locked` sem erros nem avisos
+    -   [x] `cargo test --locked`: 92/92 (2 testes novos em `relacoes.rs`)
+    -   [ ] Teste manual: abrir relações, arrastar caixas, ver as linhas
+-   [c] REL-02 Criar relação arrastando campo para campo; o lado da chave
+        é reconhecido e a tabela «filha» é recriada num só passo
+        (`Database::adicionar_relacao`)
+-   [c] REL-03 Editar/remover a relação selecionada com `ON DELETE` e
+        `ON UPDATE`; manter o formulário de criação e a verificação de
+        integridade
+-   [c] REL-04 Indicação visual `1`/`∞` e rótulo `1:1`, `1:N` ou `N:M`
+        quando a tabela filha tem várias chaves estrangeiras (junção)
 -   [ ] REL-05 Tipo de junção por omissão guardado na relação
 -   [ ] REL-06 Guardar a disposição do diagrama em `_accsql_objetos`
 -   [ ] REL-07 Relatório de relações
@@ -545,4 +550,9 @@ ponta a ponta antes de passar à seguinte.
     de vistas sem perder o desenho e marcação de alterações por guardar.
     Alterados: `qbe.rs`, `estado.rs`, `consulta.rs`, `estrutura.rs`.
     `cargo check --locked` limpo; `cargo test --locked`: 90/90.
+    Por testar à mão.
+-   **2026-12-17 (relações):** diagrama na janela «Relações», criação
+    por arrastar, edição/remoção da relação selecionada e rótulos 1:1,
+    1:N e N:M. Alterados: `relacoes.rs`, `db.rs` (`Relacao: Clone`).
+    `cargo check --locked` limpo; `cargo test --locked`: 92/92.
     Por testar à mão.

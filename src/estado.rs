@@ -6,7 +6,7 @@ use crate::{
 use eframe::egui::{self, Pos2, Rect};
 use std::path::PathBuf;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub(crate) enum ObjKind {
     Table,
     Query,

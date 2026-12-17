@@ -4,7 +4,7 @@ use rusqlite::{
     params, params_from_iter, types::Value, types::ValueRef, Connection, OpenFlags, Row, Statement,
 };
 use crate::meta::nome_reservado;
-use std::{collections::HashMap, path::Path};
+use std::path::Path;
 
 /// Conteúdo de uma tabela ou consulta já carregado em memória.
 #[derive(Default, Clone)]
@@ -56,6 +56,7 @@ pub(crate) struct Campo {
 }
 
 /// Uma relação (chave estrangeira) entre duas tabelas.
+#[derive(Clone)]
 pub(crate) struct Relacao {
     pub(crate) tabela: String,
     pub(crate) colunas: String,
@@ -488,10 +489,9 @@ mod testes {
             )
             .unwrap();
 
-        let novo = Campo {
-            tipo: "INTEGER".into(),
-            ..Default::default()
-        };
+        let (campos, _) = db.info_tabela("Filhos").unwrap();
+        let mut novo = campos.into_iter().find(|c| c.nome == "Pai").unwrap();
+        novo.tipo = "INTEGER".into();
         db.alterar_campo("Filhos", "Pai", &novo).unwrap();
 
         let mut stmt = db
@@ -1493,27 +1493,6 @@ fn parenteses_balanceados(s: &str) -> bool {
     nivel == 0 && aspas.is_none()
 }
 
-/// Ações ON UPDATE / ON DELETE das relações de uma tabela, por coluna de origem.
-fn acoes_fk(conn: &Connection, tabela: &str) -> HashMap<String, (String, String)> {
-    let mut out = HashMap::new();
-    let Ok(mut stmt) = conn.prepare(&format!("PRAGMA foreign_key_list({})", quote(tabela))) else {
-        return out;
-    };
-    let Ok(it) = stmt.query_map([], |r| {
-        Ok((
-            r.get::<_, String>(3)?, // coluna de origem
-            r.get::<_, String>(5)?, // on_update
-            r.get::<_, String>(6)?, // on_delete
-        ))
-    }) else {
-        return out;
-    };
-    for (coluna, upd, del) in it.flatten() {
-        out.insert(coluna, (upd, del));
-    }
-    out
-}
-
 /// SQL dos índices e gatilhos da tabela: são apagados com o `DROP TABLE`.
 fn objetos_da_tabela(conn: &Connection, tabela: &str) -> Result<Vec<String>, String> {
     let mut stmt = conn
@@ -2118,10 +2097,10 @@ impl Database {
             obrigatorio: novo.obrigatorio,
             omissao: novo.omissao.clone(),
             pk: atual.pk,
-            ref_tabela: if novo.ref_tabela.trim().is_empty() { atual.ref_tabela.clone() } else { novo.ref_tabela.clone() },
-            ref_coluna: if novo.ref_coluna.trim().is_empty() { atual.ref_coluna.clone() } else { novo.ref_coluna.clone() },
-            on_delete: if novo.on_delete.trim().is_empty() { atual.on_delete.clone() } else { novo.on_delete.clone() },
-            on_update: if novo.on_update.trim().is_empty() { atual.on_update.clone() } else { novo.on_update.clone() },
+            ref_tabela: novo.ref_tabela.clone(),
+            ref_coluna: novo.ref_coluna.clone(),
+            on_delete: novo.on_delete.clone(),
+            on_update: novo.on_update.clone(),
             unico: novo.unico,
             check: novo.check.clone(),
             autoincrement: novo.autoincrement,
@@ -2135,9 +2114,6 @@ impl Database {
             );
         }
 
-        // As ações ON DELETE/ON UPDATE não estão em `Campo`: lê-se do catálogo
-        // para não mudar o comportamento das relações ao recriar a tabela.
-        let acoes = acoes_fk(&self.conn, tabela);
         let objetos = objetos_da_tabela(&self.conn, tabela)?;
         let restricoes = restricoes_tabela(&sql);
         let inline = pks.len() == 1 && pks[0].tipo.eq_ignore_ascii_case("INTEGER");
@@ -2146,13 +2122,13 @@ impl Database {
             .map(|c| {
                 let mut d = definicao(c, inline && c.pk);
                 if !c.ref_tabela.trim().is_empty() {
-                    if let Some((upd, del)) = acoes.get(&c.nome) {
-                        if del != "NO ACTION" {
-                            d.push_str(&format!(" ON DELETE {}", del));
-                        }
-                        if upd != "NO ACTION" {
-                            d.push_str(&format!(" ON UPDATE {}", upd));
-                        }
+                    let del = c.on_delete.trim().to_ascii_uppercase();
+                    let upd = c.on_update.trim().to_ascii_uppercase();
+                    if !del.is_empty() && del != "NO ACTION" {
+                        d.push_str(&format!(" ON DELETE {}", del));
+                    }
+                    if !upd.is_empty() && upd != "NO ACTION" {
+                        d.push_str(&format!(" ON UPDATE {}", upd));
                     }
                 }
                 d

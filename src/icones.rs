@@ -313,9 +313,15 @@ pub(crate) fn draw_icon(p: &egui::Painter, r: Rect, icon: Icon) {
             p.line_segment([at(6.0, 12.0), at(11.0, 12.0)], st);
         }
         Icon::Relations => {
-            p.rect_stroke(Rect::from_min_max(at(2.0, 2.0), at(7.0, 6.5)), 1.2 * u, st);
-            p.rect_stroke(Rect::from_min_max(at(9.0, 9.5), at(14.0, 14.0)), 1.2 * u, st);
-            p.add(Shape::line(vec![at(4.5, 6.5), at(4.5, 11.75), at(9.0, 11.75)], st));
+            let a = Rect::from_min_max(at(1.5, 2.0), at(7.0, 6.5));
+            let b = Rect::from_min_max(at(9.0, 9.5), at(14.5, 14.0));
+            p.rect_filled(a, 1.0 * u, Color32::WHITE);
+            p.rect_filled(b, 1.0 * u, Color32::WHITE);
+            p.rect_stroke(a, 1.0 * u, st);
+            p.rect_stroke(b, 1.0 * u, st);
+            p.line_segment([at(2.5, 4.2), at(6.0, 4.2)], Stroke::new(0.8_f32, col));
+            p.line_segment([at(10.0, 11.8), at(13.5, 11.8)], Stroke::new(0.8_f32, col));
+            p.add(Shape::line(vec![at(7.0, 4.2), at(8.0, 4.2), at(8.0, 11.8), at(9.0, 11.8)], st));
         }
         Icon::Sql => {
             let az = Stroke::new(w, C_BLUE);
@@ -339,9 +345,12 @@ pub(crate) fn draw_icon(p: &egui::Painter, r: Rect, icon: Icon) {
             p.circle_filled(at(8.0, 8.0), 1.9 * u, col);
         }
         Icon::Save => {
-            p.rect_stroke(Rect::from_min_max(at(2.5, 2.5), at(13.5, 13.5)), 1.5 * u, st);
-            p.rect_stroke(Rect::from_min_max(at(5.0, 2.5), at(11.0, 6.0)), 0.0, st);
-            p.rect_stroke(Rect::from_min_max(at(4.5, 9.0), at(11.5, 13.5)), 0.0, st);
+            let corpo = Rect::from_min_max(at(2.5, 2.5), at(13.5, 13.5));
+            p.rect_filled(corpo, 1.2 * u, ACCENT);
+            p.rect_stroke(corpo, 1.2 * u, Stroke::new(w, darken(ACCENT, 0.15)));
+            p.rect_filled(Rect::from_min_max(at(4.5, 2.8), at(11.5, 7.0)), 0.0, Color32::WHITE);
+            p.rect_filled(Rect::from_min_max(at(4.8, 9.0), at(11.2, 13.2)), 0.8 * u, Color32::WHITE);
+            p.rect_filled(Rect::from_min_max(at(8.8, 9.8), at(10.2, 12.4)), 0.3 * u, ACCENT);
         }
         Icon::Replace => {
             // duas setas em sentidos opostos

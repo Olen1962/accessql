@@ -404,14 +404,25 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
 
 -   `PRAGMA foreign_keys = ON` é ativado ao abrir ou criar uma base de
     dados.
--   A janela «Relações» permite consultar as chaves estrangeiras,
-    ativar/desativar a integridade referencial durante a sessão e
-    verificar relações.
+-   A janela «Relações» mostra um diagrama: cada tabela é uma caixa
+    arrastável, os campos de chave assinalados e as chaves estrangeiras
+    são linhas entre campos. Clicar numa linha seleciona a relação; o
+    duplo clique abre a edição.
+-   Arrastar um campo para outro cria a relação: o campo de chave é o
+    lado «pai» e o outro é o lado «filho». O formulário de criação
+    continua disponível para escolher tabelas e campos explicitamente.
+-   A relação selecionada pode ter as ações `ON DELETE`/`ON UPDATE`
+    alteradas ou ser removida. As duas operações recriam a tabela filha
+    dentro de uma transação (`Database::adicionar_relacao` /
+    `remover_relacao`).
+-   Cada linha mostra `1`, `∞` e o rótulo `1:1`, `1:N` ou `N:M` (este
+    último quando a tabela filha tem várias relações e os campos são
+    chave, ou seja, uma tabela de junção).
+-   A janela permite também ligar/desligar a integridade referencial na
+    sessão e executar `PRAGMA foreign_key_check`.
 -   Ao desenhar uma tabela ou acrescentar um campo, «Refere a» permite
     escolher uma chave primária simples e gera
     `REFERENCES tabela(campo)`.
--   Não se acrescentam relações a campos já existentes pela interface;
-    isso exigiria recriar a tabela (previsto no `CHECKLIST.md`).
 -   A eliminação de uma tabela é bloqueada apenas quando essa tabela é
     referida por chaves estrangeiras de outras tabelas, mesmo que a
     integridade esteja desligada. A tabela que contém a relação pode ser
@@ -634,3 +645,7 @@ tarefas, testes, ficheiros e pendências deve ficar no `CHECKLIST.md`.
     vistas sem perder o desenho). Alterados: `qbe.rs`, `estado.rs`,
     `consulta.rs`, `estrutura.rs`, `CHECKLIST.md`. 90/90 testes; por
     testar à mão.
+-   **2026-12-17 (relações):** janela gráfica com caixas arrastáveis,
+    criação por arrastar de campo, edição de ações e indicação 1/∞.
+    Alterados: `relacoes.rs`, `db.rs`, `CHECKLIST.md`. 92/92 testes;
+    por testar à mão.

@@ -26,6 +26,8 @@ mod sql_parser;
 mod status;
 mod substituir;
 mod tema;
+#[cfg(test)]
+mod testes_comuns;
 mod totais;
 mod totais_linha;
 mod validacao;

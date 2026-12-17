@@ -524,6 +524,7 @@ pub(crate) fn parse_sql_to_qbe(sql: &str, db: &Database) -> Result<ParsedQbe, St
             or: Vec::new(),
             or_text: String::new(),
             group_by: gb,
+            update_to: String::new(),
         });
     }
 
@@ -545,6 +546,7 @@ pub(crate) fn parse_sql_to_qbe(sql: &str, db: &Database) -> Result<ParsedQbe, St
                     or: Vec::new(),
                     or_text: String::new(),
                     group_by: GroupBy::Where,
+                    update_to: String::new(),
                 });
             }
         } else {
@@ -558,6 +560,7 @@ pub(crate) fn parse_sql_to_qbe(sql: &str, db: &Database) -> Result<ParsedQbe, St
                 or: Vec::new(),
                 or_text: String::new(),
                 group_by: GroupBy::Where,
+                update_to: String::new(),
             });
         }
     }
