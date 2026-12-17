@@ -238,7 +238,7 @@ impl AccessApp {
             Some((ObjKind::Design, n, false, _)) => self.open_doc(ObjKind::Table, n),
             Some((ObjKind::Design, _, true, _)) => self.msg = "Crie primeiro a tabela".into(),
             Some((ObjKind::Query, n, _, _)) => self.abrir_qbe(Some(n)),
-            Some((ObjKind::QueryDesign, n, _, _)) => self.open_doc(ObjKind::Query, n),
+            Some((ObjKind::QueryDesign, n, _, _)) => self.qbe_mostrar_folha(&n),
             Some((ObjKind::Sql, n, _, true)) => self.open_doc(ObjKind::Query, n),
             Some((ObjKind::Sql, _, _, false)) => {
                 self.msg = "Guarde a consulta para a poder ver como folha de dados".into()

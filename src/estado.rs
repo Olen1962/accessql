@@ -63,9 +63,7 @@ impl Doc {
     pub(crate) fn por_guardar(&self) -> bool {
         match self.kind {
             ObjKind::Sql => self.vista.is_some() && self.sql != self.sql_orig,
-            ObjKind::QueryDesign => self.qbe.as_ref().map_or(false, |q| {
-                !q.sql_error.is_empty() || q.sql_text != self.sql_orig
-            }),
+            ObjKind::QueryDesign => self.qbe.as_ref().map_or(false, |q| q.alterado),
             _ => false,
         }
     }

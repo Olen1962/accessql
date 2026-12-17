@@ -40,7 +40,35 @@ impl AccessApp {
                     self.active = i;
                     return;
                 }
-                ObjKind::Query => {}
+                ObjKind::Query | ObjKind::QueryDesign => {
+                    if self.docs[i].por_guardar() {
+                        self.active = i;
+                        self.msg = format!(
+                            "«{}» tem alterações por guardar: guarde a consulta antes de mudar de vista",
+                            nome
+                        );
+                        return;
+                    }
+                    let original = self
+                        .db
+                        .as_ref()
+                        .and_then(|db| db.view_sql(nome).ok())
+                        .unwrap_or_default();
+                    let sql = if original.is_empty() {
+                        self.docs[i].sql.clone()
+                    } else {
+                        original
+                    };
+                    let doc = &mut self.docs[i];
+                    doc.kind = ObjKind::Sql;
+                    doc.sql = sql.clone();
+                    doc.sql_orig = sql;
+                    self.active = i;
+                    self.sel = (0, 1);
+                    self.edit = None;
+                    self.row_sel = false;
+                    return;
+                }
                 _ => {
                     self.msg = "Só as consultas têm Vista SQL".into();
                     return;
@@ -163,6 +191,9 @@ impl AccessApp {
                 doc.vista = Some(nome.clone());
                 doc.name = nome.clone();
                 doc.sql_orig = doc.sql.clone();
+                if let Some(qbe) = doc.qbe.as_mut() {
+                    qbe.alterado = false;
+                }
                 doc.info = format!("Consulta «{}» guardada", nome);
                 doc.info_erro = false;
                 self.msg = doc.info.clone();

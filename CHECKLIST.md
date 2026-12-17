@@ -16,8 +16,9 @@ começa num ramo próprio (`git checkout -b passo-NN`). Cada tarefa nova
 inclui, quando possível, um teste unitário em `validacao.rs` ou num
 módulo `tests`.
 
-**Princípio do roteiro:** copiar o que o produto de referência *faz*, não
-o seu nome, aspeto, ícones ou textos. Nada disto aparece na interface.
+**Princípio do roteiro:** inspirar-se no que o produto de referência
+*faz* e em como o utilizador se situa; motor, código, ícones e textos são
+próprios. A marca não aparece na interface, em mensagens nem em exemplos.
 
 ---
 
@@ -196,8 +197,14 @@ Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
     -   [x] Testes manuais confirmados pelo utilizador (localizar,
             substituir, substituir tudo com Ctrl+Z, validação sem
             alterações parciais, consultas só de leitura)
--   [ ] FD-14 Linha de totais (soma, média, contagem, mín., máx.) no fim
-        da folha, por coluna
+-   [c] FD-14 Linha de totais (contagem, soma, média, mínimo, máximo) no
+        fim da folha, por coluna (passo 19, `totais_linha.rs`); falta commit
+    -   [x] `mod totais_linha;` em `main.rs`
+    -   [x] `cargo check --locked` e `cargo test --locked`: 87/87
+    -   [x] Testes manuais confirmados pelo utilizador (alinhamento com as
+            colunas, menu que abre para cima, filtros, consultas)
+    -   Nota: a janela «Totais» (Σ) já existia; a linha é independente
+        dela. Falta decidir se se fundem (`totais.rs` por rever)
 -   [ ] FD-15 Formatação condicional
 -   [ ] FD-16 Folha de dados virtualizada para tabelas grandes
         (> 100 000 linhas) sem carregar tudo em memória
@@ -214,18 +221,25 @@ Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
 
 ### 3.1 Consulta por desenho (QBE)
 
--   [~] CON-01 Inventário do que `qbe.rs` já faz `(!)` receber o ficheiro
--   [ ] CON-02 Critérios por campo e linha «ou»
--   [ ] CON-03 Operadores: `Como`, `Entre … E …`, `Em (…)`, `É Nulo`,
-        `Não …`
+-   [c] CON-01 Inventário do que `qbe.rs` já faz: tabelas, junções,
+        grelha, geração/execução de SQL, guardar como `VIEW` e voltar a
+        ler a `VIEW` para o desenho
+    -   [x] `cargo check --locked` sem erros nem avisos
+    -   [x] `cargo test --locked`: 90/90 (3 testes novos em `qbe.rs`)
+    -   [ ] Teste manual: adicionar tabelas, duplo clique nos campos,
+        executar e guardar como consulta
+-   [c] CON-02 Critérios por campo e linha «ou»: os critérios alternativos
+        da mesma coluna são agrupados com OR e os grupos ligados por AND
+-   [c] CON-03 Operadores: `Como`, `Entre … E …`, `Em (…)`, `É Nulo`,
+        `Não …` (e equivalentes em inglês), com aspas e `NOT` corretos
 -   [ ] CON-04 Campos calculados (`Nome: expressão`)
--   [ ] CON-05 Mostrar/ocultar campo, ordenação por campo
+-   [c] CON-05 Mostrar/ocultar campo, ordenação por campo (já existia)
 -   [ ] CON-06 Totais: agrupar por, soma, média, contagem, mín., máx.,
         primeiro, último, expressão, onde
 -   [ ] CON-07 Parâmetros (`[Introduza a data]`) com diálogo
 -   [ ] CON-08 Primeiros N / percentagem
--   [ ] CON-09 Tipos de junção: interna, externa esquerda/direita
-        (SQLite: simulada com `UNION` quando faltar)
+-   [c] CON-09 Tipos de junção: interna, esquerda e direita (já existiam,
+        incluindo criação por arrastar campo e propriedades no duplo clique)
 -   [ ] CON-10 Consultas de ação: criação de tabela, acréscimo,
         atualização, eliminação (com confirmação e contagem)
 -   [ ] CON-11 Referência cruzada
@@ -233,7 +247,11 @@ Tipo lógico mostrado ao utilizador → armazenamento SQLite proposto.
 -   [ ] CON-13 Assistentes: duplicados, registos sem correspondência
 -   [ ] CON-14 Lista de campos de cada tabela, duplo clique para
         acrescentar
--   [ ] CON-15 Alternar QBE ↔ SQL sem perder o desenho (quando possível)
+-   [c] CON-15 Alternar QBE ↔ folha de dados ↔ SQL no mesmo separador,
+        preservando o desenho; alterações por guardar bloqueiam a mudança
+        de vista
+    -   [ ] Teste manual: desenhar, mudar para folha e para SQL e voltar,
+        confirmando que as tabelas, junções e critérios continuam iguais
 
 ### 3.2 Linguagem de expressões e funções
 
@@ -436,8 +454,9 @@ Novo `ObjKind::Report`.
 -   [ ] QA-06 Pacote FreeBSD (`pkg`) e ficheiro `.desktop`
 -   [ ] QA-07 Build para Linux (AppImage ou pacote)
 -   [ ] QA-08 Manual do utilizador em português
--   [ ] QA-09 Revisão final: nenhuma referência a produtos de terceiros
-        na interface, `README.md` e exemplos
+-   [ ] QA-09 Revisão final: a referência ao produto de origem existe só
+        em `PROJETO.md` e na nota de não afiliação do `README.md`; nada
+        na interface, em mensagens ou em exemplos
 -   [ ] QA-10 Versão 1.0 e tag
 
 ---
@@ -463,17 +482,19 @@ Novo `ObjKind::Report`.
 
 ## Ordem de trabalho sugerida
 
-1.  Compilar e validar o visual (secção 1).
-2.  **TAB-01 + DEC-01:** metadados `_accsql_campos`. É o alicerce de
-    formatos, legendas, validações, pesquisas e formulários.
-3.  **TAB-20 a TAB-31:** painel de propriedades na Vista Estrutura.
-4.  **TAB-02 a TAB-13:** tipos de dados e apresentação na folha
-    (FD-01 a FD-03).
-5.  **FD-05 a FD-14:** subfolhas, colunas, totais e localizar/substituir.
-6.  **CON-01 a CON-09:** completar a consulta por desenho.
-7.  **REL-01 a REL-04:** relações gráficas.
-8.  Fases 5 e 6 (formulários e relatórios), por esta ordem.
-9.  Fases 7 a 10.
+Cortes verticais: cada passo entrega uma funcionalidade utilizável de
+ponta a ponta antes de passar à seguinte.
+
+1.  **QBE:** CON-01 a CON-03, CON-05, CON-09 e CON-15 (desenho → SQL →
+    guardar → folha de dados).
+2.  **Relações gráficas:** REL-01 a REL-04 (base dos subformulários).
+3.  **Formulário mínimo:** FRM-01/02/03/11 (origem, navegar, editar,
+    gravar), sem designer de controlos.
+4.  **PDF:** EXT-07 para tabelas e consultas, antes do designer completo
+    de relatórios.
+5.  **Macros/módulos:** só depois de existirem formulários (DEC-04;
+    começar por ações, Rhai apenas com procura real).
+6.  Restantes tarefas das fases 1 a 4 e fase 10, por prioridade.
 
 ## Registo de sessões (resumo)
 
@@ -485,6 +506,9 @@ Novo `ObjKind::Report`.
     alterado (campo `conn` visível ao crate, tabelas de sistema
     escondidas, nomes reservados). 30/30 testes, a validar à mão.
 -   **2026-12-03:** contornos nas caixas de entrada (`tema.rs`).
+-   **2026-12-03 (passo 19):** linha de totais no fim da folha
+    (`totais_linha.rs`, novo; `area_trabalho.rs`, `estado.rs`,
+    `ficheiro.rs`, `ribbon.rs`). Por compilar e testar.
 -   **2026-12-03 (passo 18):** localizar e substituir (`substituir.rs`,
     novo; `area_trabalho.rs`, `icones.rs`, `ribbon.rs`, `estado.rs`,
     `ficheiro.rs`, `app.rs`). Por compilar e testar.
@@ -516,3 +540,9 @@ Novo `ObjKind::Report`.
     Alterados: `meta.rs`, `db.rs`, `area_trabalho.rs`, `estrutura.rs`.
     Validado à mão. Corrigidos: dica da descrição (deteção do rato) e
     altura da barra de registos.
+-   **2026-12-17 (QBE):** critérios com linha «Ou», operadores em
+    português, correção de aspas/NOT e GROUP BY duplicado, alternância
+    de vistas sem perder o desenho e marcação de alterações por guardar.
+    Alterados: `qbe.rs`, `estado.rs`, `consulta.rs`, `estrutura.rs`.
+    `cargo check --locked` limpo; `cargo test --locked`: 90/90.
+    Por testar à mão.

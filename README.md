@@ -1,7 +1,7 @@
 # AccesSQL
 
 Aplicação desktop para gerir bases de dados **SQLite locais**, com uma
-interface inspirada no **Microsoft Access 2007--2010**: ribbon, painel
+interface inspirada no **Microsoft Access 2007--2013**: ribbon, painel
 de navegação, folha de dados e backstage «Ficheiro».
 
 Tudo é local e offline: não há contas, ligação à rede nem pesquisas

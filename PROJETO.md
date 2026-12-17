@@ -18,11 +18,14 @@ desktop clássicos.
     propriedades de campo, folha de dados, consultas (desenho e SQL),
     relações, formulários, relatórios, macros, dados externos e
     ferramentas. O roteiro completo está no `CHECKLIST.md`.
--   **Só funcionalidades, nenhuma referência.** Copia-se o que o produto
-    *faz*, não o nome, a marca, os ícones, as imagens nem os textos.
-    A referência ao produto original existe apenas neste documento
-    interno. Não aparece na interface, no `README.md`, nas mensagens de
-    erro, nas mensagens de commit públicas nem nos ficheiros de exemplo.
+-   **Referência única, implementação própria.** O produto de referência
+    é o gestor de bases de dados desktop clássico (Microsoft Access
+    2007/2013). Serve de inspiração funcional e visual, para o utilizador
+    se situar; o motor é SQLite, o código é Rust/egui, e ícones, imagens
+    e textos são próprios. A marca é referida apenas neste documento e
+    na nota de não afiliação do `README.md`. Não aparece na interface,
+    em mensagens de erro, em mensagens de commit públicas nem em
+    ficheiros de exemplo.
 -   Aplicação local e offline: sem início de sessão, rede ou pesquisas
     online.
 -   O nome do produto é **AccesSQL**.
@@ -169,6 +172,8 @@ desktop clássicos.
 
   `substituir.rs`                     Localizar e substituir (Ctrl+H)
 
+  `totais_linha.rs`                   Linha de totais no fim da folha
+
   `destak.rs`                         Destacar/ancorar documentos em
                                       janelas flutuantes (incompleto)
 
@@ -314,6 +319,12 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
     filtradas com realce.
 -   «Procurar» pesquisa em memória nas linhas carregadas, realça os
     resultados e usa Enter para avançar para a ocorrência seguinte.
+-   **Linha de totais** (Base → Registos → «Linha de Totais»): linha por
+    baixo da folha, alinhada com as colunas. Clicar numa célula escolhe
+    Contagem, Soma, Média, Mínimo ou Máximo (as quatro últimas só em
+    colunas numéricas). Calcula sobre as linhas apresentadas, por isso
+    respeita os filtros. A escolha guarda-se por objeto enquanto a base
+    de dados está aberta.
 -   **Localizar e Substituir (Ctrl+H ou botão «Substituir»):** janela não
     modal, sobre o separador ativo. Procura no campo atual ou em todos,
     com coincidência em qualquer parte, campo inteiro ou início, e com ou
@@ -454,10 +465,19 @@ macros) seguem o padrão `impl AccessApp` num ficheiro por responsabilidade.
 ### 5.13. Consulta por desenho (QBE)
 
 -   Existe em código (`qbe.rs`, `ObjKind::QueryDesign`): adicionar
-    tabelas, junções (com propriedades), grelha de campos, pré-visualizar
-    o SQL gerado, executar e guardar como `VIEW`.
--   A documentação detalhada e a cobertura de funcionalidades estão por
-    fazer (ver `CHECKLIST.md`, fase 3).
+    tabelas, junções (com propriedades e criação por arrastar), grelha de
+    campos com alias, ordenação, mostrar/ocultar e agrupamento,
+    pré-visualizar o SQL gerado, executar, guardar como `VIEW` e voltar a
+    ler a `VIEW` para o desenho.
+-   Critérios aceitam os operadores em português e em inglês (incluindo
+    `Não`, `É Nulo`, `Entre … E …`, `Em (…)` e `Como`). A linha «Ou» de
+    cada coluna agrupa alternativas com OR; os grupos de colunas diferentes
+    são ligados por AND.
+-   As vistas QBE, folha de dados e SQL alternam no mesmo separador sem
+    perder o desenho. Qualquer alteração ao desenho fica assinalada como
+    «por guardar» e bloqueia a mudança de vista até a consulta ser
+    guardada (`QueryDesign.alterado`).
+-   A cobertura detalhada e o que falta estão no `CHECKLIST.md`, fase 3.
 
 ### 5.14. Metadados e objetos de sistema (decisão de 2026-12-02)
 
@@ -510,8 +530,9 @@ Manter apenas comandos com função real. O ribbon cresce com cada fase do
 -   Visual: GTK4/Libadwaita claro, com um toque de azul no ribbon.
 -   O nome **AccesSQL** está consolidado no repositório, no binário e em
     `~/.config/accessql`. Não o alterar sem pedido explícito.
--   O `README.md` descreve a aplicação e a compilação em FreeBSD e não
-    refere nenhum produto de terceiros.
+-   O `README.md` descreve a aplicação e a compilação em FreeBSD; a
+    referência ao produto de origem aparece só como inspiração e nota de
+    não afiliação.
 -   Licença: **GPL-3.0-or-later**, com o texto oficial em `LICENSE`.
 
 ## 8. Problemas conhecidos e critérios
@@ -595,6 +616,8 @@ tarefas, testes, ficheiros e pendências deve ficar no `CHECKLIST.md`.
     confirmados.
 -   **2026-12-03 (passo 18):** localizar e substituir; 81/81 testes e
     testes manuais confirmados.
+-   **2026-12-03 (passo 19):** linha de totais; 87/87 testes e testes
+    manuais confirmados.
 -   **2026-12-03 (passo 17):** mensagens claras ao eliminar campos
     protegidos pelo esquema (consultas, chave primária, UNIQUE,
     índices); 73/73 testes e testes manuais confirmados.
@@ -603,3 +626,11 @@ tarefas, testes, ficheiros e pendências deve ficar no `CHECKLIST.md`.
 -   **2026-12-03 (passo 12):** painel de propriedades do campo (legenda,
     descrição, alinhamento) na Vista Estrutura, com efeito na folha de
     dados; validado à mão (a dica do cabeçalho é desenhada à mão).
+-   **2026-12-17:** alinhada a documentação: referência única ao produto
+    de origem como inspiração funcional/visual; código, motor, ícones e
+    textos próprios.
+-   **2026-12-17 (QBE):** primeira fatia vertical concluída (critérios e
+    linha «Ou», operadores em português, SQL corrigido, alternância de
+    vistas sem perder o desenho). Alterados: `qbe.rs`, `estado.rs`,
+    `consulta.rs`, `estrutura.rs`, `CHECKLIST.md`. 90/90 testes; por
+    testar à mão.
