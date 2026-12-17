@@ -418,7 +418,7 @@ impl AccessApp {
                             if ui.button("Remover").clicked() {
                                 ac = Some(AcR::Remover);
                             }
-                            if ui.button("✕").clicked() {
+                            if ui.button("X").on_hover_text("Fechar seleção").clicked() {
                                 e.selecionada = None;
                             }
                         });

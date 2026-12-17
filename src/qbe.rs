@@ -644,7 +644,7 @@ impl AccessApp {
             painter.text(Pos2::new(header.min.x + 8.0, header.center().y), Align2::LEFT_CENTER, "⠿", FontId::proportional(12.0), TEXT);
             painter.text(header.center(), Align2::CENTER_CENTER, qbe.tables[ti].name.clone(), FontId::proportional(12.0), TEXT);
             let close_r = Rect::from_min_size(Pos2::new(rect.max.x - 20.0, rect.min.y + 2.0), Vec2::splat(18.0));
-            if ui.put(close_r, egui::Button::new("✕")).clicked() { table_to_remove = Some(ti); }
+            if ui.put(close_r, egui::Button::new("X")).on_hover_text("Remover tabela").clicked() { table_to_remove = Some(ti); }
             let pega = Rect::from_min_size(Pos2::new(rect.max.x - 14.0, rect.max.y - 14.0), Vec2::splat(14.0));
             let resp_pega = ui.interact(pega, Id::new(("qbe_resize", ti)), Sense::drag());
             if resp_pega.dragged() {
@@ -808,7 +808,7 @@ impl AccessApp {
                     ui.label("");
                     let mut to_remove: Option<usize> = None;
                     for ri in 0..qbe.grid.len() {
-                        if ui.small_button("✕").clicked() { to_remove = Some(ri); }
+                        if ui.small_button("X").on_hover_text("Remover campo").clicked() { to_remove = Some(ri); }
                     }
                     ui.end_row();
                     if let Some(i) = to_remove {
